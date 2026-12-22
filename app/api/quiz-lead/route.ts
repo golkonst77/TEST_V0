@@ -32,7 +32,6 @@ type NormalizedLead = {
 
 // TODO: сюда подключим amoCRM API (создание контакта и сделки).
 async function syncToAmoCrm(normalizedLead: NormalizedLead): Promise<void> {
-  console.log('[amoCRM stub] syncToAmoCrm payload:', normalizedLead)
 }
 
 function normalizeUtm(v: unknown): string | null {
@@ -162,25 +161,6 @@ async function insertLeadWithFallback({
       quiz_data: normalized.raw_quiz_answers,
     }
 
-    if (shouldExposeDebugDetails()) {
-      console.log('[quiz-lead] insert (new schema) row preview:', {
-        site: newSchemaInsertRow.site,
-        email: newSchemaInsertRow.email,
-        phone: newSchemaInsertRow.phone,
-        tax_regime: newSchemaInsertRow.tax_regime,
-        monthly_revenue: newSchemaInsertRow.monthly_revenue,
-        employees_count: newSchemaInsertRow.employees_count,
-        city: newSchemaInsertRow.city,
-        source: newSchemaInsertRow.source,
-        utm_source: newSchemaInsertRow.utm_source,
-        utm_medium: newSchemaInsertRow.utm_medium,
-        utm_campaign: newSchemaInsertRow.utm_campaign,
-        utm_content: newSchemaInsertRow.utm_content,
-        utm_term: newSchemaInsertRow.utm_term,
-        has_raw_quiz_answers: newSchemaInsertRow.raw_quiz_answers != null,
-      })
-    }
-
     const { data: lead, error } = await supabase
       .from('quiz_leads')
       .insert([newSchemaInsertRow])
@@ -193,28 +173,18 @@ async function insertLeadWithFallback({
 
     if (!isMissingColumnOrTable(error)) {
       // Don't silently fallback: otherwise we'll keep losing CRM fields even when columns exist.
-      console.error('[quiz-lead] Failed to insert lead (new schema) - NOT falling back:', {
-        message: (error as any)?.message,
-        code: (error as any)?.code,
-        hint: (error as any)?.hint,
-        details: (error as any)?.details,
-      })
+      console.error('[quiz-lead] Failed to insert lead (new schema) - NOT falling back:')
       throw error
     }
 
-    console.error('[quiz-lead] Failed to insert lead (new schema), will try legacy schema:', {
-      message: (error as any)?.message,
-      code: (error as any)?.code,
-      hint: (error as any)?.hint,
-      details: (error as any)?.details,
-    })
+    console.error('[quiz-lead] Failed to insert lead (new schema), will try legacy schema:')
   } catch (e) {
     if (!isMissingColumnOrTable(e)) {
-      console.error('[quiz-lead] Exception inserting lead (new schema) - NOT falling back:', e)
+      console.error('[quiz-lead] Exception inserting lead (new schema) - NOT falling back:')
       throw e
     }
 
-    console.error('[quiz-lead] Exception inserting lead (new schema), will try legacy schema:', e)
+    console.error('[quiz-lead] Exception inserting lead (new schema), will try legacy schema:')
   }
 
   // Fallback: legacy schema
@@ -332,10 +302,6 @@ function extractQuizSummary(quizData: any) {
   }
 }
 
-function shouldExposeDebugDetails(): boolean {
-  return process.env.DEBUG_API_ERRORS === '1' || process.env.NODE_ENV !== 'production'
-}
-
 function generateCouponCode(discount: number, site: string): string {
   const prefix = String(site || 'prostoburo').toUpperCase()
   const part = Math.random().toString(36).slice(2, 8).toUpperCase()
@@ -355,7 +321,7 @@ async function loadGiftPdfAttachment(
     const content = await fs.readFile(filePath)
     return { filename, content, contentType: 'application/pdf' }
   } catch (e) {
-    console.error('[quiz-lead] Failed to read gift PDF (non-blocking):', e)
+    console.error('[quiz-lead] Failed to read gift PDF (non-blocking):')
     return null
   }
 }
@@ -371,7 +337,7 @@ async function ensureQuizCouponsTableExists(supabase: any): Promise<{ ok: boolea
         hint: (error as any).hint,
         details: (error as any).details,
       }
-      console.error('[quiz-lead] quiz_coupons table is missing:', details)
+      console.error('[quiz-lead] quiz_coupons table is missing:')
       return { ok: false, errorDetails: details }
     }
 
@@ -382,14 +348,14 @@ async function ensureQuizCouponsTableExists(supabase: any): Promise<{ ok: boolea
         hint: (error as any).hint,
         details: (error as any).details,
       }
-      console.error('[quiz-lead] Failed to check quiz_coupons table:', details)
+      console.error('[quiz-lead] Failed to check quiz_coupons table:')
       return { ok: false, errorDetails: details }
     }
 
     return { ok: true }
   } catch (e) {
     const details = { message: e instanceof Error ? e.message : String(e) }
-    console.error('[quiz-lead] Failed to ensure quiz_coupons table exists:', details)
+    console.error('[quiz-lead] Failed to ensure quiz_coupons table exists:')
     return { ok: false, errorDetails: details }
   }
 }
@@ -466,24 +432,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const normalized = normalizeIncomingPayload(body)
 
-    if (shouldExposeDebugDetails()) {
-      console.log('[quiz-lead] incoming payload keys:', Object.keys(body || {}))
-      console.log('[quiz-lead] incoming payload preview:', {
-        site: body?.site,
-        email: body?.email,
-        phone: body?.phone,
-        leadKeys: body?.lead && typeof body.lead === 'object' ? Object.keys(body.lead) : null,
-        has_raw_quiz_answers: body?.raw_quiz_answers != null,
-        has_legacy_quizData: body?.quizData != null,
-      })
-      console.log('[quiz-lead] normalized preview:', {
-        site: normalized.site,
-        email: normalized.email,
-        phone: normalized.phone,
-        lead: normalized.lead,
-        has_raw_quiz_answers: normalized.raw_quiz_answers != null,
-      })
-    }
     const email = normalized.email
     const phone = normalized.phone || ''
     const quizData = normalized.raw_quiz_answers
@@ -514,22 +462,11 @@ export async function POST(request: NextRequest) {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
     if (!supabaseUrl || !serviceRoleKey) {
-      console.error('[quiz-lead] Missing Supabase env vars', {
-        hasUrl: !!supabaseUrl,
-        hasServiceRoleKey: !!serviceRoleKey,
-      })
+      console.error('[quiz-lead] Missing Supabase env vars')
       return NextResponse.json(
         {
           success: false,
           error: 'SUPABASE_NOT_CONFIGURED',
-          ...(shouldExposeDebugDetails()
-            ? {
-                missing: {
-                  NEXT_PUBLIC_SUPABASE_URL: !supabaseUrl,
-                  SUPABASE_SERVICE_ROLE_KEY: !serviceRoleKey,
-                },
-              }
-            : {}),
         },
         { status: 500 }
       )
@@ -550,21 +487,11 @@ export async function POST(request: NextRequest) {
       const res = await insertLeadWithFallback({ supabase, normalized, normalizedPhone })
       leadId = res.leadId
     } catch (insertError) {
-      console.error('[quiz-lead] Failed to insert lead into Supabase:', insertError)
+      console.error('[quiz-lead] Failed to insert lead into Supabase:')
       return NextResponse.json(
         {
           success: false,
           error: 'DB_INSERT_FAILED',
-          ...(shouldExposeDebugDetails()
-            ? {
-                details: {
-                  message: (insertError as any)?.message || String(insertError),
-                  code: (insertError as any)?.code,
-                  hint: (insertError as any)?.hint,
-                  details: (insertError as any)?.details,
-                },
-              }
-            : {}),
         },
         { status: 500 }
       )
@@ -573,7 +500,7 @@ export async function POST(request: NextRequest) {
     try {
       await syncToAmoCrm(normalized)
     } catch (e) {
-      console.error('[quiz-lead] syncToAmoCrm failed (non-blocking):', e)
+      console.error('[quiz-lead] syncToAmoCrm failed (non-blocking):')
     }
 
     const { saved: couponSaved, errorDetails: couponSaveErrorDetails } = await saveCouponWithRetries({
@@ -637,7 +564,7 @@ ${leadId ? `ID заявки: ${leadId}` : ''}
       })
 
       if (!emailResult.success) {
-        console.error('[quiz-lead] Client email send failed (non-blocking):', emailResult.error)
+        console.error('[quiz-lead] Client email send failed (non-blocking):')
       }
     }
 
@@ -654,7 +581,7 @@ ${leadId ? `ID заявки: ${leadId}` : ''}
           'admin@prostoburo.com'
       } catch (e) {
         adminEmail = process.env.YANDEX_EMAIL || process.env.ADMIN_EMAIL || 'admin@prostoburo.com'
-        console.error('[quiz-lead] Failed to read settings for admin email (non-blocking):', e)
+        console.error('[quiz-lead] Failed to read settings for admin email (non-blocking):')
       }
 
       const isSimpleContactForm =
@@ -702,7 +629,7 @@ Lead ID: ${leadId ?? '—'}
         })
 
         if (!emailResult.success) {
-          console.error('[quiz-lead] Admin email send failed (non-blocking):', emailResult.error)
+          console.error('[quiz-lead] Admin email send failed (non-blocking):')
         }
         return
       }
@@ -757,7 +684,7 @@ ${prettyJson}
       })
 
       if (!emailResult.success) {
-        console.error('[quiz-lead] Admin email send failed (non-blocking):', emailResult.error)
+        console.error('[quiz-lead] Admin email send failed (non-blocking):')
       }
     }
 
@@ -765,19 +692,11 @@ ${prettyJson}
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('[quiz-lead] Error handling lead:', error)
+    console.error('[quiz-lead] Error handling lead:')
     return NextResponse.json(
       {
         success: false,
         error: 'BAD_REQUEST',
-        ...(shouldExposeDebugDetails()
-          ? {
-              details: {
-                message: error instanceof Error ? error.message : String(error),
-                stack: error instanceof Error ? error.stack : undefined,
-              },
-            }
-          : {}),
       },
       { status: 400 }
     )

@@ -39,12 +39,10 @@ async function uploadChecklists() {
     const checklistsDir = join(process.cwd(), 'public', 'CHEK_LIST');
     const files = readdirSync(checklistsDir).filter(file => file.endsWith('.pdf'));
 
-    console.log(`Найдено ${files.length} PDF файлов`);
-
     let isFirstFile = true; // Флаг для первого файла
 
     for (const file of files) {
-      console.log(`Загружаем файл: ${file}`);
+
       const filePath = join(checklistsDir, file);
       const fileContent = readFileSync(filePath);
 
@@ -57,10 +55,9 @@ async function uploadChecklists() {
         });
 
       if (error) {
-        console.error(`Ошибка загрузки файла ${file}:`, error);
+        console.error("[scripts/upload-checklists.ts] Operation failed");
       } else {
-        console.log(`Файл ${file} успешно загружен`);
-        
+
         // Добавляем запись в таблицу checklists
         const meta = checklistMeta[file] || { name: file, quiz_result: 'both' };
         const { error: dbError } = await supabase
@@ -75,9 +72,9 @@ async function uploadChecklists() {
           ]);
         
         if (dbError) {
-          console.error(`Ошибка добавления в таблицу checklists для файла ${file}:`, dbError);
+          console.error("[scripts/upload-checklists.ts] Operation failed");
         } else {
-          console.log(`Запись для файла ${file} добавлена в таблицу checklists${isFirstFile ? ' (активный)' : ''}`);
+
           isFirstFile = false; // Следующие файлы не будут активными
         }
       }
@@ -86,7 +83,7 @@ async function uploadChecklists() {
     console.log('Все файлы загружены и добавлены в таблицу');
 
   } catch (error) {
-    console.error('Необработанная ошибка:', error);
+    console.error('Необработанная ошибка:');
   }
 }
 

@@ -37,7 +37,7 @@ supabase functions deploy send-email
 2. Получите API ключ
 3. Обновите `.env.local`:
 ```env
-RESEND_API_KEY=your_api_key_here
+RESEND_API_KEY=
 ```
 
 ### Вариант B: SendGrid
@@ -45,7 +45,7 @@ RESEND_API_KEY=your_api_key_here
 2. Получите API ключ
 3. Обновите `.env.local`:
 ```env
-SENDGRID_API_KEY=your_api_key_here
+SENDGRID_API_KEY=
 ```
 
 ### Вариант C: Mailgun
@@ -53,7 +53,7 @@ SENDGRID_API_KEY=your_api_key_here
 2. Получите API ключ
 3. Обновите `.env.local`:
 ```env
-MAILGUN_API_KEY=your_api_key_here
+MAILGUN_API_KEY=
 MAILGUN_DOMAIN=your_domain.com
 ```
 

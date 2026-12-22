@@ -1,15 +1,17 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from "next/server"
 import { existsSync, mkdirSync, statSync, writeFileSync } from "fs"
 import { join, extname } from "path"
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   console.log('=== VIDEO UPLOAD API CALLED ===')
   try {
     console.log('Parsing form data...')
     const formData = await request.formData()
     console.log('Form data parsed, getting video file...')
     const file = formData.get('video') as File
-    console.log('File from form data:', file ? `${file.name} (${file.size} bytes, ${file.type})` : 'null')
     
     if (!file) {
       return NextResponse.json({ error: 'Файл не найден' }, { status: 400 })
@@ -77,9 +79,6 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log("VIDEO SAVE PATH:", savePath)
-    console.log("VIDEO PUBLIC URL:", publicUrl)
-    
     return NextResponse.json({ 
       success: true, 
       url: publicUrl,
@@ -93,7 +92,7 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error('Ошибка загрузки видео:', error)
+    console.error('Ошибка загрузки видео:')
     return NextResponse.json(
       { error: 'Внутренняя ошибка сервера' },
       { status: 500 }

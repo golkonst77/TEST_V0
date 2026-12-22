@@ -1,42 +1,22 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from "@supabase/supabase-js"
+import { adminDatabase, unavailable } from "@/lib/server-config"
 
-// Next.js автоматически загружает .env файлы
-
-// Проверяем, подключен ли Supabase
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-let supabase: any = null
-
-if (supabaseUrl && supabaseKey) {
-  try {
-    const { createClient } = require('@supabase/supabase-js')
-    supabase = createClient(supabaseUrl, supabaseKey)
-    console.log('Supabase client created successfully for video-reviews')
-  } catch (error) {
-    console.warn('Supabase не подключен:', error)
-  }
-} else {
-  console.warn('Missing Supabase environment variables for video-reviews')
-}
-
-// GET - получить все видеоотзывы
 export async function GET(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
-    if (!supabase) {
-      return NextResponse.json({ 
-        reviews: [],
-        message: 'База данных не подключена' 
-      })
-    }
-
     const { data, error } = await supabase
       .from('video_reviews')
       .select('*')
       .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('Ошибка получения видеоотзывов:', error)
+      console.error('Ошибка получения видеоотзывов:')
       return NextResponse.json({ 
         reviews: [],
         error: 'Ошибка получения отзывов' 
@@ -49,7 +29,7 @@ export async function GET(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error('Ошибка API видеоотзывов:', error)
+    console.error('Ошибка API видеоотзывов:')
     return NextResponse.json({ 
       reviews: [],
       error: 'Внутренняя ошибка сервера' 
@@ -59,13 +39,12 @@ export async function GET(request: NextRequest) {
 
 // POST - создать новый видеоотзыв
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
-    if (!supabase) {
-      return NextResponse.json({ 
-        error: 'База данных не подключена' 
-      }, { status: 500 })
-    }
-
     const body = await request.json()
     const { name, company, rating, text, video_url } = body
 
@@ -91,7 +70,7 @@ export async function POST(request: NextRequest) {
       .select()
 
     if (error) {
-      console.error('Ошибка создания видеоотзыва:', error)
+      console.error('Ошибка создания видеоотзыва:')
       return NextResponse.json({ 
         error: 'Ошибка сохранения отзыва' 
       }, { status: 500 })
@@ -103,9 +82,11 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error('Ошибка API создания видеоотзыва:', error)
+    console.error('Ошибка API создания видеоотзыва:')
     return NextResponse.json({ 
       error: 'Внутренняя ошибка сервера' 
     }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

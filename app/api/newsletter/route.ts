@@ -1,16 +1,7 @@
+import { newsletterDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-
-function getSupabaseClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_KEY;
-  
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error("Supabase environment variables not configured");
-  }
-  
-  return createClient(supabaseUrl, supabaseKey);
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,6 +17,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Некорректный email адрес' }, { status: 400 })
     }
 
+    const db = newsletterDatabase()
+    if (!db) return unavailable()
+    const supabase = createClient(db.url, db.key)
     const cleanEmail = email.toLowerCase().trim()
 
     // Проверяем, не подписан ли уже этот email
@@ -36,7 +30,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     if (checkError) {
-      console.error('Ошибка проверки существующего подписчика:', checkError)
+      console.error('Ошибка проверки существующего подписчика:')
       return NextResponse.json({ error: 'Ошибка проверки подписки' }, { status: 500 })
     }
 
@@ -57,7 +51,7 @@ export async function POST(request: NextRequest) {
       .select()
 
     if (error) {
-      console.error('Ошибка сохранения подписки:', error)
+      console.error('Ошибка сохранения подписки:')
       return NextResponse.json({ error: 'Ошибка сохранения подписки' }, { status: 500 })
     }
 
@@ -67,14 +61,18 @@ export async function POST(request: NextRequest) {
     }, { status: 201 })
 
   } catch (error) {
-    console.error('Ошибка API newsletter:', error)
+    console.error('Ошибка API newsletter:')
     return NextResponse.json({ error: 'Внутренняя ошибка сервера' }, { status: 500 })
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = newsletterDatabase()
+  if (!db) return unavailable()
   try {
-    const supabase = getSupabaseClient()
+    const supabase = createClient(db.url, db.key)
     
     // Получаем список всех подписчиков (только для админа)
     const { data, error } = await supabase
@@ -84,14 +82,16 @@ export async function GET() {
       .order('subscribed_at', { ascending: false })
 
     if (error) {
-      console.error('Ошибка получения подписчиков:', error)
+      console.error('Ошибка получения подписчиков:')
       return NextResponse.json({ error: 'Ошибка получения данных' }, { status: 500 })
     }
 
     return NextResponse.json({ subscribers: data })
 
   } catch (error) {
-    console.error('Ошибка API newsletter GET:', error)
+    console.error('Ошибка API newsletter GET:')
     return NextResponse.json({ error: 'Внутренняя ошибка сервера' }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

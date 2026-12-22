@@ -1,3 +1,4 @@
+import { adminDatabase } from "@/lib/server-config"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -5,13 +6,8 @@ import { createClient } from '@supabase/supabase-js'
 export const dynamic = 'force-dynamic'
 
 // Проверяем наличие переменных окружения
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-let supabase: any = null
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey)
-}
+const db = adminDatabase()
+const supabase = db ? createClient(db.url, db.key) : null
 
 export async function GET(request: NextRequest) {
   // Если Supabase не настроен, возвращаем пустые данные
@@ -56,13 +52,13 @@ export async function GET(request: NextRequest) {
     const { data: reviews, error } = await query
 
     if (error) {
-      console.error('Error fetching reviews:', error)
+      console.error('Error fetching reviews:')
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
     return NextResponse.json(reviews || [])
   } catch (error) {
-    console.error('Error in reviews API:', error)
+    console.error('Error in reviews API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -107,13 +103,13 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) {
-      console.error('Error creating review:', error)
+      console.error('Error creating review:')
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
     return NextResponse.json(review, { status: 201 })
   } catch (error) {
-    console.error('Error in reviews POST API:', error)
+    console.error('Error in reviews POST API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 } 

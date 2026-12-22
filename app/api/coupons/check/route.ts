@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
       }
     })
   } catch (error) {
-    console.error('Ошибка при проверке купона:', error)
+    console.error('Ошибка при проверке купона:')
     return NextResponse.json(
       { error: 'Ошибка сервера при проверке купона' },
       { status: 500 }

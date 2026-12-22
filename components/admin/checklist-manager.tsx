@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -31,12 +32,12 @@ export function ChecklistManager() {
   // Загрузка списка чек-листов
   const fetchChecklists = async () => {
     try {
-      const response = await fetch("/api/admin/checklists")
+      const response = await adminFetch("/api/admin/checklists")
       if (!response.ok) throw new Error("Ошибка загрузки чек-листов")
       const data = await response.json()
       setChecklists(data.checklists)
     } catch (error) {
-      console.error("Ошибка загрузки чек-листов:", error)
+      console.error("Ошибка загрузки чек-листов:")
       toast({
         title: "Ошибка",
         description: "Не удалось загрузить чек-листы",
@@ -65,7 +66,7 @@ export function ChecklistManager() {
     setUploading(true)
     try {
       // url содержит только имя файла, которое мы сохраняем в БД
-      const response = await fetch("/api/admin/checklists", {
+      const response = await adminFetch("/api/admin/checklists", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -88,7 +89,7 @@ export function ChecklistManager() {
       setNewQuizResult("both")
       fetchChecklists()
     } catch (error) {
-      console.error("Ошибка сохранения чек-листа:", error)
+      console.error("Ошибка сохранения чек-листа:")
       toast({
         title: "Ошибка",
         description: "Не удалось сохранить чек-лист",
@@ -104,7 +105,7 @@ export function ChecklistManager() {
     if (!confirm("Вы уверены, что хотите удалить этот чек-лист?")) return
 
     try {
-      const response = await fetch(`/api/admin/checklists/${id}`, {
+      const response = await adminFetch(`/api/admin/checklists/${id}`, {
         method: "DELETE",
       })
 
@@ -117,7 +118,7 @@ export function ChecklistManager() {
 
       fetchChecklists()
     } catch (error) {
-      console.error("Ошибка удаления чек-листа:", error)
+      console.error("Ошибка удаления чек-листа:")
       toast({
         title: "Ошибка",
         description: "Не удалось удалить чек-лист",
@@ -129,7 +130,7 @@ export function ChecklistManager() {
   // Обновление привязки к результату квиза
   const handleQuizResultChange = async (id: string, quiz_result: string) => {
     try {
-      const response = await fetch(`/api/admin/checklists/${id}`, {
+      const response = await adminFetch(`/api/admin/checklists/${id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -146,7 +147,7 @@ export function ChecklistManager() {
 
       fetchChecklists()
     } catch (error) {
-      console.error("Ошибка обновления чек-листа:", error)
+      console.error("Ошибка обновления чек-листа:")
       toast({
         title: "Ошибка",
         description: "Не удалось обновить чек-лист",
@@ -158,7 +159,7 @@ export function ChecklistManager() {
   // Установка активного чек-листа
   const handleSetActive = async (id: string) => {
     try {
-      const response = await fetch("/api/admin/checklists", {
+      const response = await adminFetch("/api/admin/checklists", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -175,7 +176,7 @@ export function ChecklistManager() {
 
       fetchChecklists()
     } catch (error) {
-      console.error("Ошибка установки активного чек-листа:", error)
+      console.error("Ошибка установки активного чек-листа:")
       toast({
         title: "Ошибка",
         description: "Не удалось установить активный чек-лист",

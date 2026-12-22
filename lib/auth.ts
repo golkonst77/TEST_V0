@@ -1,22 +1,41 @@
 import jwt from "jsonwebtoken"
+import { createHash, timingSafeEqual } from "node:crypto"
+import { adminConfig, unavailable } from "./server-config"
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production"
+const issuer = "prostoburo-admin"
 
-export function verifyToken(token: string) {
+export function login(username: unknown, password: unknown) {
+  const config = adminConfig()
+  if (!config || username !== "admin" || typeof password !== "string") return null
+  const digest = (value: string) => createHash("sha256").update(value).digest()
+  if (!timingSafeEqual(digest(password), digest(config.password))) return null
+  return jwt.sign({ username, role: "admin" }, config.secret, {
+    algorithm: "HS256", expiresIn: "24h", issuer,
+  })
+}
+
+export function verifyToken(token: unknown) {
+  const config = adminConfig()
+  if (!config || typeof token !== "string") return null
   try {
-    return jwt.verify(token, JWT_SECRET)
-  } catch (error) {
+    const payload = jwt.verify(token, config.secret, { algorithms: ["HS256"], issuer, maxAge: "24h" })
+    if (typeof payload === "string" || typeof payload.exp !== "number" ||
+        payload.username !== "admin" || payload.role !== "admin") return null
+    return { username: payload.username, role: payload.role }
+  } catch {
     return null
   }
 }
 
 export function isAuthenticated(request: Request): boolean {
-  const authHeader = request.headers.get("authorization")
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return false
-  }
+  const header = request.headers.get("authorization")
+  return !!header?.startsWith("Bearer ") && verifyToken(header.slice(7)) !== null
+}
 
-  const token = authHeader.substring(7)
-  const decoded = verifyToken(token)
-  return decoded !== null
+export function requireAdmin(request: Request) {
+  if (!adminConfig()) return unavailable()
+  if (!isAuthenticated(request)) {
+    return Response.json({ error: "Требуется авторизация" }, { status: 401, headers: { "Cache-Control": "no-store" } })
+  }
+  return null
 }

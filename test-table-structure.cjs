@@ -8,9 +8,6 @@ async function testTableStructure() {
     const supabaseUrl = process.env.SUPABASE_URL
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-    console.log('URL:', supabaseUrl)
-    console.log('Key:', supabaseKey ? 'Configured' : 'Not configured')
-
     if (!supabaseUrl || !supabaseKey) {
       console.error('Missing environment variables')
       return
@@ -22,8 +19,7 @@ async function testTableStructure() {
     const testValues = ['yandex-maps', 'yandex', 'manual', 'import', 'test']
     
     for (const sourceValue of testValues) {
-      console.log(`\nТестируем source: "${sourceValue}"`)
-      
+
       try {
         const { data, error } = await supabase
           .from('reviews')
@@ -40,10 +36,9 @@ async function testTableStructure() {
           .select()
 
         if (error) {
-          console.error(`Ошибка с source "${sourceValue}":`, error.message)
+          console.error("[test-table-structure.cjs] Operation failed")
         } else {
-          console.log(`✅ Успешно с source "${sourceValue}":`, data)
-          
+
           // Удаляем тестовую запись
           await supabase
             .from('reviews')
@@ -52,12 +47,12 @@ async function testTableStructure() {
             .eq('text', 'Тестовый отзыв')
         }
       } catch (e) {
-        console.error(`Исключение с source "${sourceValue}":`, e.message)
+        console.error("[test-table-structure.cjs] Operation failed")
       }
     }
 
   } catch (error) {
-    console.error('Unhandled error:', error)
+    console.error('Unhandled error:')
   }
 }
 

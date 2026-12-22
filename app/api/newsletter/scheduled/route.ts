@@ -1,18 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_KEY!
-const supabase = createClient(supabaseUrl, supabaseKey)
+import { newsletterDatabase, sendsayConfigured, strongSecret, unavailable } from "@/lib/server-config"
 
-// Обработка запланированных рассылок
 export async function POST(request: NextRequest) {
   try {
-    // Проверяем авторизацию (можно добавить API ключ)
+    const secret = process.env.CRON_SECRET
+    if (!strongSecret(secret)) return unavailable()
     const authHeader = request.headers.get('authorization')
-    if (!authHeader || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    if (!authHeader || authHeader !== `Bearer ${secret}`) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+
+    const db = newsletterDatabase()
+    if (!db || !sendsayConfigured()) return unavailable()
+    const supabase = createClient(db.url, db.key)
 
     // Получаем запланированные кампании, которые пора отправить
     const { data: campaigns, error: campaignsError } = await supabase
@@ -22,7 +24,7 @@ export async function POST(request: NextRequest) {
       .lte('scheduled_at', new Date().toISOString())
 
     if (campaignsError) {
-      console.error('Error fetching scheduled campaigns:', campaignsError)
+      console.error('Error fetching scheduled campaigns:')
       return NextResponse.json({ error: 'Ошибка получения кампаний' }, { status: 500 })
     }
 
@@ -42,7 +44,7 @@ export async function POST(request: NextRequest) {
           .eq('is_active', true)
 
         if (subscribersError) {
-          console.error('Error fetching subscribers:', subscribersError)
+          console.error('Error fetching subscribers:')
           continue
         }
 
@@ -54,9 +56,6 @@ export async function POST(request: NextRequest) {
         const emailPromises = subscribers.map(async (subscriber) => {
           try {
             // Здесь должна быть интеграция с email сервисом
-            console.log(`Отправка запланированного письма на ${subscriber.email}:`)
-            console.log(`Тема: ${campaign.subject}`)
-            console.log(`Содержание: ${campaign.content}`)
             
             // Записываем в лог
             await supabase
@@ -72,7 +71,7 @@ export async function POST(request: NextRequest) {
 
             return { email: subscriber.email, status: 'sent' }
           } catch (error) {
-            console.error(`Error sending to ${subscriber.email}:`, error)
+            console.error("[app/api/newsletter/scheduled] Operation failed")
             
             // Записываем ошибку в лог
             await supabase
@@ -82,7 +81,7 @@ export async function POST(request: NextRequest) {
                   campaign_id: campaign.id,
                   email: subscriber.email,
                   status: 'failed',
-                  error_message: error instanceof Error ? error.message : 'Unknown error',
+                  error_message: "Operation failed",
                   sent_at: new Date().toISOString()
                 }
               ])
@@ -118,11 +117,11 @@ export async function POST(request: NextRequest) {
         })
 
       } catch (error) {
-        console.error(`Error processing campaign ${campaign.id}:`, error)
+        console.error("[app/api/newsletter/scheduled] Operation failed")
         results.push({
           campaign_id: campaign.id,
           subject: campaign.subject,
-          error: error instanceof Error ? error.message : 'Unknown error'
+          error: "Operation failed"
         })
       }
     }
@@ -134,7 +133,7 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error('Error processing scheduled campaigns:', error)
+    console.error('Error processing scheduled campaigns:')
     return NextResponse.json({ error: 'Внутренняя ошибка сервера' }, { status: 500 })
   }
 } 

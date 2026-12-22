@@ -1,23 +1,18 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 // Проверяем наличие переменных окружения
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-export async function GET() {
-  if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.json({ 
-      error: 'Missing environment variables',
-      details: {
-        supabaseUrl: !!supabaseUrl,
-        supabaseKey: !!supabaseKey
-      }
-    }, { status: 500 })
-  }
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
 
   try {
-    const supabase = createClient(supabaseUrl, supabaseKey)
+    const supabase = createClient(db.url, db.key)
     
     const { data, error } = await supabase
       .from('reviews')
@@ -25,10 +20,10 @@ export async function GET() {
       .limit(1)
 
     if (error) {
-      console.error('Supabase connection error:', error)
+      console.error('Supabase connection error:')
       return NextResponse.json({ 
         error: 'Database connection failed',
-        details: error.message 
+        details: "Ошибка операции"
       }, { status: 500 })
     }
 
@@ -39,10 +34,12 @@ export async function GET() {
     })
 
   } catch (error) {
-    console.error('Test connection error:', error)
+    console.error('Test connection error:')
     return NextResponse.json({ 
       error: 'Internal server error',
-      details: error instanceof Error ? error.message : 'Unknown error'
+      details: 'Unknown error'
     }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

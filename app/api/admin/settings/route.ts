@@ -1,13 +1,15 @@
+import { requireAdmin } from "@/lib/auth"
 import { type NextRequest, NextResponse } from "next/server"
 import { getSettings, updateSettings } from "@/lib/settings-store"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const settings = await getSettings()
-    console.log("GET settings:", settings)
     return NextResponse.json(settings, {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
@@ -17,15 +19,16 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error("Error fetching settings:", error)
+    console.error("Error fetching settings:")
     return NextResponse.json({ error: "Ошибка получения настроек" }, { status: 500 })
   }
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const body = await request.json()
-    console.log("PUT request body:", body)
 
     // Маппинг полей для интерфейса SiteSettings
     const settingsToUpdate = {
@@ -48,11 +51,8 @@ export async function PUT(request: NextRequest) {
       admin_email: body.adminEmail
     }
 
-    console.log("Settings to update:", settingsToUpdate)
-
     // Обновляем настройки
     const updatedSettings = await updateSettings(settingsToUpdate)
-    console.log("Settings saved successfully:", updatedSettings)
 
     if (!updatedSettings) {
       console.error("updateSettings returned null or undefined")
@@ -72,8 +72,8 @@ export async function PUT(request: NextRequest) {
       },
     })
   } catch (error) {
-    console.error("Error saving settings:", error)
-    const errorMessage = error instanceof Error ? error.message : "Неизвестная ошибка"
+    console.error("Error saving settings:")
+    const errorMessage = "Неизвестная ошибка"
     return NextResponse.json({ 
       error: "Ошибка сохранения настроек",
       details: errorMessage
@@ -83,9 +83,10 @@ export async function PUT(request: NextRequest) {
 
 // Некоторые прокси/фаерволы могут блокировать PUT. Дублируем логику на POST.
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const body = await request.json()
-    console.log("POST request body (settings):", body)
 
     const settingsToUpdate = {
       siteName: body.siteName,
@@ -107,8 +108,6 @@ export async function POST(request: NextRequest) {
       admin_email: body.adminEmail
     }
 
-    console.log("Settings to update (POST):", settingsToUpdate)
-
     const updatedSettings = await updateSettings(settingsToUpdate)
 
     if (!updatedSettings) {
@@ -121,8 +120,8 @@ export async function POST(request: NextRequest) {
       settings: updatedSettings,
     })
   } catch (error) {
-    console.error("Error saving settings (POST):", error)
-    const errorMessage = error instanceof Error ? error.message : "Неизвестная ошибка"
+    console.error("Error saving settings (POST):")
+    const errorMessage = "Неизвестная ошибка"
     return NextResponse.json({ error: "Ошибка сохранения настроек", details: errorMessage }, { status: 500 })
   }
 }

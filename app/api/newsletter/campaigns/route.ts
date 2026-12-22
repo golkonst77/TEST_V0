@@ -1,3 +1,5 @@
+import { newsletterDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -48,7 +50,7 @@ async function ensureTablesExist() {
       })
       
       if (createError) {
-        console.error('Ошибка создания таблицы newsletter_campaigns:', createError)
+        console.error('Ошибка создания таблицы newsletter_campaigns:')
       } else {
         console.log('Таблица newsletter_campaigns создана успешно')
       }
@@ -86,19 +88,22 @@ async function ensureTablesExist() {
       })
       
       if (createError) {
-        console.error('Ошибка создания таблицы newsletter_subscribers:', createError)
+        console.error('Ошибка создания таблицы newsletter_subscribers:')
       } else {
         console.log('Таблица newsletter_subscribers создана успешно')
       }
     }
     
   } catch (error) {
-    console.error('Ошибка при проверке/создании таблиц:', error)
+    console.error('Ошибка при проверке/создании таблиц:')
   }
 }
 
 // Получение списка кампаний
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!newsletterDatabase()) return unavailable()
   try {
     const supabase = getSupabaseClient()
     
@@ -111,19 +116,22 @@ export async function GET() {
       .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('Supabase error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Supabase error:')
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     return NextResponse.json(campaigns)
   } catch (error) {
-    console.error('API error:', error)
+    console.error('API error:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
 
 // Создание новой кампании
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!newsletterDatabase()) return unavailable()
   try {
     const supabase = getSupabaseClient()
     
@@ -153,13 +161,15 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (error) {
-      console.error('Supabase error:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Supabase error:')
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     return NextResponse.json(campaign)
   } catch (error) {
-    console.error('API error:', error)
+    console.error('API error:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

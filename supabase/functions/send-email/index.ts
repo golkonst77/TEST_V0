@@ -51,7 +51,6 @@ serve(async (req) => {
     }
 
     // Log the notification
-    console.log(`Email notification logged for ${to}: ${subject}`)
 
     return new Response(
       JSON.stringify({
@@ -66,7 +65,7 @@ serve(async (req) => {
     )
 
   } catch (error) {
-    console.error('Error in send-email function:', error)
+    console.error('Error in send-email function:')
     
     return new Response(
       JSON.stringify({

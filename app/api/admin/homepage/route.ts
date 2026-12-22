@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { type NextRequest, NextResponse } from "next/server"
 import { getHeroConfig, saveHeroConfig } from "@/lib/homepage-store"
 
@@ -5,7 +6,9 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const { config, diagnostics } = await getHeroConfig()
     console.log("API: Отправка настроек главной страницы")
@@ -16,16 +19,17 @@ export async function GET() {
       diagnostics,
     })
   } catch (error) {
-    console.error("Ошибка получения настроек главной страницы:", error)
+    console.error("Ошибка получения настроек главной страницы:")
     return NextResponse.json({ success: false, message: "Ошибка сервера" }, { status: 500 })
   }
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const body = await request.json()
-    console.log("API: Получен запрос на обновление:", body)
-    console.log("API RECEIVED BODY", JSON.stringify(body, null, 2))
+    console.log("API RECEIVED BODY")
 
     const updatedConfig = (body && typeof body === "object" && "hero" in body ? (body as any).hero : body) as unknown
 
@@ -34,7 +38,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const saved = await saveHeroConfig(updatedConfig as any)
-    console.log("Saved homepage config", saved)
+    console.log("Saved homepage config")
 
     return NextResponse.json({
       success: true,
@@ -45,10 +49,10 @@ export async function PUT(request: NextRequest) {
       diagnostics: saved.diagnostics,
     })
   } catch (error) {
-    console.error("Ошибка сохранения настроек главной страницы:", error)
+    console.error("Ошибка сохранения настроек главной страницы:")
     return NextResponse.json({ 
       success: false, 
-      message: error instanceof Error ? error.message : "Ошибка сервера" 
+      message: "Ошибка сервера"
     }, { status: 500 })
   }
 }

@@ -1,3 +1,4 @@
+import { adminDatabase } from "@/lib/server-config"
 import { NextRequest, NextResponse } from 'next/server'
 
 // Помечаем route как динамический (использует request.url)
@@ -6,24 +7,17 @@ export const dynamic = 'force-dynamic'
 // Next.js автоматически загружает .env файлы
 
 // Проверяем, подключен ли Supabase
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
+const db = adminDatabase()
 let supabase: any = null
-
-if (supabaseUrl && supabaseKey) {
+if (db) {
   try {
-    const { createClient } = require('@supabase/supabase-js')
-    supabase = createClient(supabaseUrl, supabaseKey)
-    console.log('Supabase client created successfully for public video-reviews')
-  } catch (error) {
-    console.warn('Supabase не подключен:', error)
+    const { createClient } = require("@supabase/supabase-js")
+    supabase = createClient(db.url, db.key)
+  } catch {
+    console.warn("Video reviews unavailable")
   }
-} else {
-  console.warn('Missing Supabase environment variables for public video-reviews')
 }
 
-// GET - получить опубликованные видеоотзывы
 export async function GET(request: NextRequest) {
   try {
     if (!supabase) {
@@ -50,7 +44,7 @@ export async function GET(request: NextRequest) {
         .eq('is_published', true)
 
       if (countError) {
-        console.error('Ошибка получения количества отзывов:', countError)
+        console.error('Ошибка получения количества отзывов:')
         return NextResponse.json({ 
           reviews: [],
           error: 'Ошибка получения отзывов' 
@@ -75,7 +69,7 @@ export async function GET(request: NextRequest) {
         .eq('is_published', true)
 
       if (error) {
-        console.error('Ошибка получения случайных видеоотзывов:', error)
+        console.error('Ошибка получения случайных видеоотзывов:')
         return NextResponse.json({ 
           reviews: [],
           error: 'Ошибка получения отзывов' 
@@ -96,7 +90,7 @@ export async function GET(request: NextRequest) {
         .limit(limit)
 
       if (error) {
-        console.error('Ошибка получения видеоотзывов:', error)
+        console.error('Ошибка получения видеоотзывов:')
         return NextResponse.json({ 
           reviews: [],
           error: 'Ошибка получения отзывов' 
@@ -110,7 +104,7 @@ export async function GET(request: NextRequest) {
     }
 
   } catch (error) {
-    console.error('Ошибка API видеоотзывов:', error)
+    console.error('Ошибка API видеоотзывов:')
     return NextResponse.json({ 
       reviews: [],
       error: 'Внутренняя ошибка сервера' 

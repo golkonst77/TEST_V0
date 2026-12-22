@@ -1,11 +1,14 @@
 "use client";
 import { useState, useRef } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { publicSupabase } from "@/lib/public-supabase";
 import { ReCAPTCHAComponent } from "@/components/recaptcha";
 
-const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-
 export default function RegisterPage() {
+  if (!publicSupabase) return <p>Личный кабинет временно недоступен</p>
+  return <AccountForm supabase={publicSupabase} />
+}
+
+function AccountForm({ supabase }: { supabase: NonNullable<typeof publicSupabase> }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -63,7 +66,7 @@ export default function RegisterPage() {
       setMsg("Регистрация успешна!");
       window.location.href = "/lk";
     } catch (error) {
-      console.error('Registration error:', error);
+      console.error('Registration error:');
       setErrors({ recaptcha: 'Ошибка при регистрации. Попробуйте еще раз.' });
     }
   };

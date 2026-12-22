@@ -52,7 +52,7 @@ export async function GET() {
       },
     )
   } catch (error) {
-    console.error("Ошибка чтения версии:", error)
+    console.error("Ошибка чтения версии:")
 
     return NextResponse.json(
       {

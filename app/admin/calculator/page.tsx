@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -59,7 +60,7 @@ export default function AdminCalculatorPage() {
 
   const loadCalculatorConfig = async () => {
     try {
-      const response = await fetch("/api/calculator/config")
+      const response = await adminFetch("/api/calculator/config")
       if (response.ok) {
         const config = await response.json()
         
@@ -88,7 +89,7 @@ export default function AdminCalculatorPage() {
         })
       }
     } catch (error) {
-      console.error("Error loading calculator config:", error)
+      console.error("Error loading calculator config:")
       toast({
         title: "Ошибка загрузки",
         description: "Не удалось загрузить настройки калькулятора",
@@ -129,7 +130,7 @@ export default function AdminCalculatorPage() {
       }
 
       // Сохраняем через API (нужно будет создать PUT endpoint)
-      const response = await fetch("/api/calculator/config", {
+      const response = await adminFetch("/api/calculator/config", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -146,7 +147,7 @@ export default function AdminCalculatorPage() {
         throw new Error("Failed to save")
       }
     } catch (error) {
-      console.error("Error saving calculator config:", error)
+      console.error("Error saving calculator config:")
       toast({
         title: "Ошибка сохранения",
         description: "Не удалось сохранить настройки калькулятора",

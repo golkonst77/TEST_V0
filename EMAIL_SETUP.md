@@ -14,7 +14,7 @@
 ### Вариант A: Resend (рекомендуется)
 
 ```env
-RESEND_API_KEY=your_resend_api_key
+RESEND_API_KEY=
 RESEND_FROM_EMAIL=onboarding@resend.dev
 ```
 
@@ -22,7 +22,7 @@ RESEND_FROM_EMAIL=onboarding@resend.dev
 
 ```env
 YANDEX_EMAIL=your-email@yandex.ru
-YANDEX_PASSWORD=your-app-password
+YANDEX_PASSWORD=
 ```
 
 ## Использование в квизе

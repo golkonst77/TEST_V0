@@ -1,7 +1,14 @@
+import { configured, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const user = process.env.EMAIL_USER
+  const pass = process.env.EMAIL_PASS
+  if (!configured(user) || !configured(pass)) return unavailable()
   try {
     const { to, subject, html, text } = await request.json()
 
@@ -15,18 +22,12 @@ export async function POST(request: NextRequest) {
     // Создаем транспортер для Gmail (можно настроить под любой SMTP сервер)
     const transporter = nodemailer.createTransport({
       service: 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER || 'your-email@gmail.com',
-        pass: process.env.EMAIL_PASS || 'your-app-password'
-      },
-      tls: {
-        rejectUnauthorized: false
-      }
+      auth: { user, pass }
     })
 
     // Настройки письма
     const mailOptions = {
-      from: process.env.EMAIL_USER || 'your-email@gmail.com',
+      from: user,
       to: to,
       subject: subject,
       html: html,
@@ -35,9 +36,7 @@ export async function POST(request: NextRequest) {
 
     // Отправляем email
     const info = await transporter.sendMail(mailOptions)
-    
-    console.log('✅ Email отправлен успешно:', info.messageId)
-    
+
     return NextResponse.json({
       success: true,
       message: 'Email отправлен успешно',
@@ -45,12 +44,11 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error('❌ Ошибка отправки email:', error)
+    console.error('❌ Ошибка отправки email:')
     
     return NextResponse.json({
       success: false,
       error: 'Ошибка отправки email',
-      details: error instanceof Error ? error.message : 'Неизвестная ошибка'
     }, { status: 500 })
   }
 }

@@ -1,9 +1,12 @@
+import { requireAdmin } from "@/lib/auth"
 import { type NextRequest, NextResponse } from "next/server"
 import { writeFile } from "fs/promises"
 import { join } from "path"
 import { ensureUploadsDir, getUploadPublicUrl } from "@/lib/uploads-storage"
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const formData = await request.formData()
     const file = formData.get("file") as File
@@ -49,11 +52,11 @@ export async function POST(request: NextRequest) {
         type: file.type,
       })
     } catch (error) {
-      console.error("Ошибка сохранения файла:", error)
+      console.error("Ошибка сохранения файла:")
       return NextResponse.json({ error: "Ошибка сохранения файла" }, { status: 500 })
     }
   } catch (error) {
-    console.error("Ошибка загрузки файла:", error)
+    console.error("Ошибка загрузки файла:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
 }

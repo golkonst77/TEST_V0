@@ -1,3 +1,4 @@
+import { configured, unavailable } from "@/lib/server-config"
 /**
  * @file: route.ts
  * @description: API endpoint для проверки reCAPTCHA токена
@@ -11,26 +12,15 @@ export async function POST(request: NextRequest) {
   try {
     const { token } = await request.json()
 
-    if (!token) {
+    if (typeof token !== "string" || !token.trim()) {
       return NextResponse.json(
         { error: 'reCAPTCHA token is required' },
         { status: 400 }
       )
     }
 
-    // Временно отключаем проверку reCAPTCHA
-    if (token === 'disabled') {
-      console.warn('reCAPTCHA temporarily disabled - skipping verification')
-      return NextResponse.json({ success: true, score: 0.9, isHuman: true })
-    }
-
     const secretKey = process.env.RECAPTCHA_SECRET_KEY
-
-    if (!secretKey || secretKey === 'your_secret_key_here') {
-      // Если секретный ключ не настроен, пропускаем проверку в режиме разработки
-      console.warn('reCAPTCHA secret key not configured - skipping verification')
-      return NextResponse.json({ success: true, score: 0.9 })
-    }
+    if (!configured(secretKey)) return unavailable()
 
     // Проверяем токен через Google reCAPTCHA API
     const verificationResponse = await fetch(
@@ -49,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     const verificationData = await verificationResponse.json()
 
-    if (!verificationData.success) {
+    if (!verificationResponse.ok || verificationData.success !== true) {
       return NextResponse.json(
         { error: 'reCAPTCHA verification failed' },
         { status: 400 }
@@ -57,8 +47,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Проверяем score (для reCAPTCHA v3)
-    const score = verificationData.score || 0
-    const isHuman = score >= 0.5 // Порог для определения человека
+    const score = verificationData.score
+    const isHuman = score === undefined || (typeof score === "number" && score >= 0.5) // Порог для определения человека
 
     return NextResponse.json({
       success: true,
@@ -66,7 +56,7 @@ export async function POST(request: NextRequest) {
       isHuman,
     })
   } catch (error) {
-    console.error('reCAPTCHA verification error:', error)
+    console.error('reCAPTCHA verification error:')
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
@@ -6,18 +7,16 @@ import { NextRequest, NextResponse } from 'next/server'
  * POST /api/debug-email - тестовая отправка email
  */
 export async function GET(request: NextRequest) {
-  const yandexEmail = process.env.YANDEX_EMAIL
-  const yandexPassword = process.env.YANDEX_PASSWORD
-
+  const denied = requireAdmin(request)
+  if (denied) return denied
   return NextResponse.json({
-    yandexEmail: yandexEmail ? `${yandexEmail.substring(0, 5)}...@${yandexEmail.split('@')[1] || 'не указан домен'}` : 'НЕ УСТАНОВЛЕН',
-    yandexPasswordSet: yandexPassword ? `установлен (${yandexPassword.length} символов)` : 'НЕ УСТАНОВЛЕН',
-    nodeEnv: process.env.NODE_ENV,
-    timestamp: new Date().toISOString()
+    configured: Boolean(process.env.YANDEX_EMAIL?.trim() && process.env.YANDEX_PASSWORD?.trim()),
   })
 }
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const { sendEmail } = await import('@/lib/email-service')
     
@@ -50,12 +49,12 @@ export async function POST(request: NextRequest) {
       timestamp: new Date().toISOString()
     })
   } catch (error) {
-    console.error('❌ [DEBUG] Ошибка:', error)
+    console.error('❌ [DEBUG] Ошибка:')
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Неизвестная ошибка',
-      stack: error instanceof Error ? error.stack : undefined
+      error: 'Неизвестная ошибка',
     }, { status: 500 })
   }
 }
 
+export const dynamic = "force-dynamic"

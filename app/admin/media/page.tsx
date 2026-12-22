@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from "react"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
@@ -36,11 +37,11 @@ export default function AdminMediaPage() {
 
   const fetchFiles = async () => {
     try {
-      const response = await fetch("/api/admin/media")
+      const response = await adminFetch("/api/admin/media")
       const data = await response.json()
       setFiles(data.files || [])
     } catch (error) {
-      console.error("Ошибка загрузки файлов:", error)
+      console.error("Ошибка загрузки файлов:")
       toast({
         title: "Ошибка",
         description: "Не удалось загрузить список файлов",
@@ -57,7 +58,7 @@ export default function AdminMediaPage() {
     }
 
     try {
-      const response = await fetch("/api/admin/media", {
+      const response = await adminFetch("/api/admin/media", {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -81,7 +82,7 @@ export default function AdminMediaPage() {
         })
       }
     } catch (error) {
-      console.error("Ошибка удаления файла:", error)
+      console.error("Ошибка удаления файла:")
       toast({
         title: "Ошибка",
         description: "Произошла ошибка при удалении файла",

@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -29,7 +30,7 @@ export default function AdminCouponsPage() {
 
   const loadCoupons = async () => {
     try {
-      const response = await fetch('/api/coupons')
+      const response = await adminFetch('/api/coupons')
       const data = await response.json()
       
       if (response.ok) {
@@ -42,7 +43,7 @@ export default function AdminCouponsPage() {
         throw new Error(data.error || 'Ошибка при загрузке купонов')
       }
     } catch (error) {
-      console.error('Ошибка загрузки купонов:', error)
+      console.error('Ошибка загрузки купонов:')
       toast({
         title: "Ошибка",
         description: "Не удалось загрузить купоны",
@@ -56,7 +57,7 @@ export default function AdminCouponsPage() {
   const markAsUsed = async (couponId: number, code: string) => {
     setUpdating(couponId)
     try {
-      const response = await fetch('/api/coupons', {
+      const response = await adminFetch('/api/coupons', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -74,7 +75,7 @@ export default function AdminCouponsPage() {
         throw new Error('Ошибка при обновлении купона')
       }
     } catch (error) {
-      console.error('Ошибка обновления купона:', error)
+      console.error('Ошибка обновления купона:')
       toast({
         title: "Ошибка",
         description: "Не удалось обновить купон",

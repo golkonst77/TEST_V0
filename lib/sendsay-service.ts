@@ -1,3 +1,4 @@
+import { configured } from "./server-config"
 // Сервис для работы с Sendsay API
 require('isomorphic-fetch'); // Полифилл для fetch в Node.js
 const Sendsay = require('sendsay-api');
@@ -19,74 +20,43 @@ export interface SendResult {
   success: boolean;
   sent: number;
   failed: number;
-  mode: 'sendsay' | 'simulation';
+  mode: 'sendsay';
   details?: any;
 }
 
 export class SendsayService {
   private sendsay: any;
-  private isSimulation: boolean;
 
-  constructor(config?: SendsayConfig) {
-    this.isSimulation = !config?.apiKey && !config?.login;
-    
-    if (!this.isSimulation) {
-      try {
-        if (config?.apiKey) {
-          // Аутентификация через API ключ (рекомендуется)
-          this.sendsay = new Sendsay({ apiKey: config.apiKey });
-        } else if (config?.login && config?.password) {
-          // Аутентификация через логин/пароль
-          this.sendsay = new Sendsay({
-            auth: {
-              login: config.login,
-              sublogin: config.sublogin || '',
-              password: config.password
-            }
-          });
-        } else {
-          throw new Error('Необходим API ключ или логин/пароль для Sendsay');
-        }
-      } catch (error) {
-        console.error('Ошибка инициализации Sendsay:', error);
-        this.isSimulation = true;
-      }
-    }
-    
-    if (this.isSimulation) {
-      console.warn('🔄 Sendsay работает в режиме симуляции');
+  constructor(config: SendsayConfig) {
+    if (configured(config.apiKey)) {
+      this.sendsay = new Sendsay({ apiKey: config.apiKey })
+    } else if (configured(config.login) && configured(config.password)) {
+      this.sendsay = new Sendsay({
+        auth: { login: config.login, sublogin: config.sublogin || "", password: config.password },
+      })
+    } else {
+      throw new Error("Sendsay is not configured")
     }
   }
 
   // Проверка соединения с Sendsay
   async verifyConnection(): Promise<boolean> {
-    if (this.isSimulation) {
-      console.log('✅ Симуляция: соединение с Sendsay проверено');
-      return true;
-    }
-
     try {
       const response = await this.sendsay.request({
         action: 'sys.settings.get',
         list: ['about.id']
       });
       
-      console.log('✅ Соединение с Sendsay установлено:', response.list['about.id']);
       return true;
     } catch (error) {
-      console.error('❌ Ошибка соединения с Sendsay:', error);
+      console.error('❌ Ошибка соединения с Sendsay:');
       return false;
     }
   }
 
   // Отправка email кампании
   async sendCampaign(campaign: EmailCampaign): Promise<SendResult> {
-    if (this.isSimulation) {
-      return this.simulateSend(campaign);
-    }
-
     try {
-      console.log(`📨 Отправка кампании "${campaign.subject}" для ${campaign.recipients.length} получателей`);
 
       // Подготавливаем данные для отправки
       const campaignData = {
@@ -117,29 +87,23 @@ export class SendsayService {
         sent: campaign.recipients.length,
         failed: 0,
         mode: 'sendsay',
-        details: response
       };
 
     } catch (error) {
-      console.error('❌ Ошибка отправки через Sendsay:', error);
+      console.error('❌ Ошибка отправки через Sendsay:');
       
       return {
         success: false,
         sent: 0,
         failed: campaign.recipients.length,
         mode: 'sendsay',
-        details: error
+        details: "Sendsay request failed"
       };
     }
   }
 
   // Добавление подписчика
   async addSubscriber(email: string, listId?: string): Promise<boolean> {
-    if (this.isSimulation) {
-      console.log(`✅ Симуляция: подписчик ${email} добавлен`);
-      return true;
-    }
-
     try {
       const response = await this.sendsay.request({
         action: 'member.set',
@@ -148,51 +112,32 @@ export class SendsayService {
         return_fresh: 1
       });
 
-      console.log(`✅ Подписчик ${email} добавлен в Sendsay`);
       return true;
 
     } catch (error) {
-      console.error(`❌ Ошибка добавления подписчика ${email}:`, error);
+      console.error("[lib/sendsay-service.ts] Operation failed");
       return false;
     }
   }
 
   // Удаление подписчика
   async removeSubscriber(email: string): Promise<boolean> {
-    if (this.isSimulation) {
-      console.log(`✅ Симуляция: подписчик ${email} удален`);
-      return true;
-    }
-
     try {
       const response = await this.sendsay.request({
         action: 'member.delete',
         email: email
       });
 
-      console.log(`✅ Подписчик ${email} удален из Sendsay`);
       return true;
 
     } catch (error) {
-      console.error(`❌ Ошибка удаления подписчика ${email}:`, error);
+      console.error("[lib/sendsay-service.ts] Operation failed");
       return false;
     }
   }
 
   // Получение статистики
   async getStatistics(dateFrom?: string, dateTo?: string): Promise<any> {
-    if (this.isSimulation) {
-      return {
-        mode: 'simulation',
-        total_sent: 150,
-        total_opened: 45,
-        total_clicked: 12,
-        bounce_rate: 2.1,
-        open_rate: 30.0,
-        click_rate: 8.0
-      };
-    }
-
     try {
       const response = await this.sendsay.request({
         action: 'stat.uni',
@@ -211,33 +156,12 @@ export class SendsayService {
       };
 
     } catch (error) {
-      console.error('❌ Ошибка получения статистики:', error);
+      console.error('❌ Ошибка получения статистики:');
       return null;
     }
   }
 
   // Приватные методы
-  private async simulateSend(campaign: EmailCampaign): Promise<SendResult> {
-    console.log(`🔄 Симуляция отправки кампании "${campaign.subject}"`);
-    console.log(`📧 Получатели: ${campaign.recipients.length}`);
-    
-    // Симулируем задержку
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    // Симулируем небольшой процент неудачных отправок
-    const failedCount = Math.floor(campaign.recipients.length * 0.02); // 2% неудач
-    const sentCount = campaign.recipients.length - failedCount;
-    
-    console.log(`✅ Симуляция завершена: отправлено ${sentCount}, неудач ${failedCount}`);
-    
-    return {
-      success: true,
-      sent: sentCount,
-      failed: failedCount,
-      mode: 'simulation'
-    };
-  }
-
   private stripHtml(html: string): string {
     return html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
   }

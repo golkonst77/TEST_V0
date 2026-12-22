@@ -1,7 +1,10 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     // Проверяем наличие переменных окружения
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -26,7 +29,7 @@ export async function GET() {
       .order("created_at", { ascending: false })
 
     if (error) {
-      console.error("Ошибка получения чек-листов:", error)
+      console.error("Ошибка получения чек-листов:")
       return NextResponse.json({ error: "Ошибка получения данных" }, { status: 500 })
     }
 
@@ -64,7 +67,9 @@ export async function GET() {
       total: checklists?.length || 0
     })
   } catch (error) {
-    console.error("Ошибка сервера:", error)
+    console.error("Ошибка сервера:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

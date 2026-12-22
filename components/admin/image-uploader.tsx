@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import type React from "react"
 
 import { useState, useRef } from "react"
@@ -90,7 +91,7 @@ export function ImageUploader({ onImageSelect, multiple = false, maxFiles = 10, 
         const formData = new FormData()
         formData.append("file", file)
 
-        const response = await fetch("/api/admin/upload", {
+        const response = await adminFetch("/api/admin/upload", {
           method: "POST",
           body: formData,
         })
@@ -110,7 +111,7 @@ export function ImageUploader({ onImageSelect, multiple = false, maxFiles = 10, 
           description: `Файл ${file.name} загружен`,
         })
       } catch (error) {
-        console.error("Ошибка загрузки:", error)
+        console.error("Ошибка загрузки:")
         toast({
           title: "Ошибка",
           description: `Не удалось загрузить файл ${file.name}`,

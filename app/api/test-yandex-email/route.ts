@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/email-service'
 
@@ -6,33 +7,20 @@ import { sendEmail } from '@/lib/email-service'
  * GET /api/test-yandex-email - проверяет настройки
  * POST /api/test-yandex-email - отправляет тестовое письмо
  */
-export async function GET() {
-  const yandexEmail = process.env.YANDEX_EMAIL
-  const yandexPassword = process.env.YANDEX_PASSWORD
-
-  return NextResponse.json({
-    success: true,
-    settings: {
-      yandexEmail: yandexEmail ? `${yandexEmail.substring(0, 5)}...` : 'НЕ УСТАНОВЛЕН',
-      yandexPassword: yandexPassword ? `УСТАНОВЛЕН (${yandexPassword.length} символов)` : 'НЕ УСТАНОВЛЕН',
-      passwordLength: yandexPassword?.length || 0,
-      hasBoth: Boolean(yandexEmail && yandexPassword)
-    },
-    message: yandexEmail && yandexPassword 
-      ? 'Настройки найдены. Используйте POST для отправки тестового письма.'
-      : 'Настройки не найдены. Проверьте .env.local',
-    troubleshooting: yandexEmail && yandexPassword && yandexPassword.length !== 16
-      ? '⚠️ Пароль приложения должен быть 16 символов. Проверьте, что используете пароль приложения, а не основной пароль.'
-      : null
-  })
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  return NextResponse.json({ configured: Boolean(process.env.YANDEX_EMAIL?.trim() && process.env.YANDEX_PASSWORD?.trim()) })
 }
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const { to } = await request.json()
     const testEmail = to || process.env.YANDEX_EMAIL || 'golkonst@yandex.ru'
 
-    console.log('🧪 [TEST] Начинаем тестовую отправку email...', { testEmail })
+    console.log('🧪 [TEST] Начинаем тестовую отправку email...')
 
     const result = await sendEmail({
       to: testEmail,
@@ -62,11 +50,12 @@ export async function POST(request: NextRequest) {
       }, { status: 500 })
     }
   } catch (error) {
-    console.error('❌ [TEST] Ошибка тестовой отправки:', error)
+    console.error('❌ [TEST] Ошибка тестовой отправки:')
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Неизвестная ошибка'
+      error: 'Неизвестная ошибка'
     }, { status: 500 })
   }
 }
 
+export const dynamic = "force-dynamic"

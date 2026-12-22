@@ -1,13 +1,18 @@
+import { configured, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { getSettings } from '@/lib/settings-store'
 import { sendEmail } from '@/lib/email-service'
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!configured(process.env.RESEND_API_KEY) &&
+      !(configured(process.env.YANDEX_EMAIL) && configured(process.env.YANDEX_PASSWORD))) return unavailable()
   try {
     console.log('🚀 [API] Получен запрос на уведомление о завершении квиза')
     
     const { phone, discount, businessType, coupon, answers } = await request.json()
-    console.log('📊 [API] Данные квиза:', { phone, discount, businessType, coupon, answersCount: answers?.length })
 
     const notificationText = `
 Новый клиент завершил квиз!
@@ -30,15 +35,9 @@ ${answers.map((answer: any, index: number) => {
 
     // Получаем email админа из настроек (приоритет: Яндекс)
     console.log('🔍 [API] Получаем email админа из настроек...')
-    let adminEmail = 'admin@prostoburo.com' // fallback
-    try {
-      const settings = await getSettings()
-      console.log('⚙️ [API] Настройки получены:', { admin_email: settings.admin_email, env_admin: process.env.ADMIN_EMAIL })
-      adminEmail = process.env.YANDEX_EMAIL || settings.admin_email || process.env.ADMIN_EMAIL || 'admin@prostoburo.com'
-      console.log('📧 [API] Email админа для отправки:', adminEmail)
-    } catch (error) {
-      console.error('❌ [API] Ошибка получения настроек, используем fallback email:', error)
-    }
+    const settings = await getSettings()
+    const adminEmail = process.env.YANDEX_EMAIL || settings.admin_email || process.env.ADMIN_EMAIL
+    if (!configured(adminEmail)) return unavailable()
 
     // Отправляем email напрямую через email-service
     console.log('📤 [API] Отправляем email напрямую через email-service...')
@@ -50,21 +49,9 @@ ${answers.map((answer: any, index: number) => {
         text: notificationText
       })
 
-      if (emailResult.success) {
-        console.log('✅ [API] Email уведомление отправлено успешно:', emailResult.messageId)
-      } else {
-        const errorMsg = `Ошибка отправки email: ${emailResult.error}`
-        console.error('❌ [API]', errorMsg)
-        throw new Error(errorMsg)
-      }
-      
-    } catch (emailError) {
-      console.error('❌ [API] Ошибка отправки email (catch):', emailError)
-      console.error('❌ [API] Стек ошибки:', emailError instanceof Error ? emailError.stack : 'нет стека')
-      
-      // Fallback: логируем в консоль
-      console.log('📧 [API] УВЕДОМЛЕНИЕ АДМИНИСТРАТОРУ (консоль, email не отправлен):')
-      console.log(notificationText)
+      if (!emailResult.success) return unavailable()
+    } catch {
+      return unavailable()
     }
 
     // Fire-and-forget вызов интеграции с amoCRM; не блокируем ответ
@@ -77,12 +64,12 @@ ${answers.map((answer: any, index: number) => {
         cache: 'no-store',
       })
     } catch (e) {
-      console.error('Не удалось отправить данные в amoCRM (не критично):', e)
+      console.error('Не удалось отправить данные в amoCRM (не критично):')
     }
 
     return NextResponse.json({ success: true, message: 'Уведомление отправлено' })
   } catch (error) {
-    console.error('Ошибка в notify-quiz-completion:', error)
+    console.error('Ошибка в notify-quiz-completion:')
     return NextResponse.json(
       { error: 'Ошибка отправки уведомления' },
       { status: 500 }

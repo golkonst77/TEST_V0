@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { getHomepageSectionsConfig, saveHomepageSectionsConfig } from "@/lib/visibility-store"
 
@@ -28,17 +29,21 @@ async function buildSectionsResponse() {
   }))
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const sections = await buildSectionsResponse()
     return NextResponse.json(sections)
   } catch (error) {
-    console.error('Error fetching sections:', error)
+    console.error('Error fetching sections:')
     return NextResponse.json({ error: 'Failed to fetch sections' }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const body = await request.json()
     const { action, sectionId } = body
@@ -80,7 +85,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
   } catch (error) {
-    console.error('Error updating section:', error)
+    console.error('Error updating section:')
     return NextResponse.json({ error: 'Failed to update section' }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -74,7 +75,7 @@ export default function AdminVisibilityPage() {
         })
       }
     } catch (error) {
-      console.error("Error fetching sections config:", error)
+      console.error("Error fetching sections config:")
       toast({
         title: "Ошибка",
         description: "Не удалось загрузить настройки видимости",
@@ -101,7 +102,7 @@ export default function AdminVisibilityPage() {
     setSaveError(null)
     try {
       console.log("VISIBILITY SAVE PAYLOAD", sectionsConfig)
-      const response = await fetch("/api/admin/visibility", {
+      const response = await adminFetch("/api/admin/visibility", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -110,7 +111,7 @@ export default function AdminVisibilityPage() {
       })
 
       const data = await response.json().catch(() => null)
-      console.log("VISIBILITY SAVE RESPONSE", data)
+      console.log("VISIBILITY SAVE RESPONSE")
 
       const success = response.ok && data?.success !== false
       if (success) {
@@ -134,7 +135,7 @@ export default function AdminVisibilityPage() {
         variant: "destructive",
       })
     } catch (error) {
-      console.error("VISIBILITY SAVE ERROR", error)
+      console.error("VISIBILITY SAVE ERROR")
       setSaveError("Ошибка соединения с сервером")
       toast({
         title: "Ошибка соединения с сервером",

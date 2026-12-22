@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useEffect, useState } from "react"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
@@ -12,7 +13,7 @@ export default function AdminPolicyPage() {
   const [message, setMessage] = useState("")
 
   useEffect(() => {
-    fetch("/api/admin/policy")
+    adminFetch("/api/admin/policy")
       .then(res => res.json())
       .then(data => setText(data.text || ""))
       .catch(() => setMessage("Ошибка загрузки политики"))
@@ -23,7 +24,7 @@ export default function AdminPolicyPage() {
     setSaving(true)
     setMessage("")
     try {
-      const res = await fetch("/api/admin/policy", {
+      const res = await adminFetch("/api/admin/policy", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text })

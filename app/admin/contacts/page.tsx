@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -45,7 +46,7 @@ export default function AdminContactsPage() {
         setLoading(true)
         
         // Получаем данные из settings
-        const settingsResponse = await fetch("/api/admin/settings")
+        const settingsResponse = await adminFetch("/api/admin/settings")
         if (settingsResponse.ok) {
           const settingsData = await settingsResponse.json()
           setContacts({
@@ -78,7 +79,7 @@ export default function AdminContactsPage() {
     
     try {
       // Сохраняем в настройки
-      const settingsResponse = await fetch("/api/admin/settings", {
+      const settingsResponse = await adminFetch("/api/admin/settings", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

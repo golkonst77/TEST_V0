@@ -1,16 +1,17 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-export async function GET() {
-  if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.json({ error: 'Missing environment variables' }, { status: 500 })
-  }
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
 
   try {
-    const supabase = createClient(supabaseUrl, supabaseKey)
+    const supabase = createClient(db.url, db.key)
     
     // Простой запрос для проверки подключения
     const { data, error } = await supabase
@@ -21,7 +22,7 @@ export async function GET() {
     if (error) {
       return NextResponse.json({ 
         success: false, 
-        error: error.message,
+        error: "Ошибка операции",
         code: error.code,
         details: error.details,
         hint: error.hint
@@ -38,8 +39,9 @@ export async function GET() {
   } catch (error: any) {
     return NextResponse.json({ 
       success: false, 
-      error: error.message || 'Unknown error',
-      stack: error.stack
+      error: "Ошибка операции",
     })
   }
 }
+
+export const dynamic = "force-dynamic"

@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -33,7 +34,7 @@ export default function AdminContentPage() {
   const fetchSections = async () => {
     try {
       setLoading(true)
-      const response = await fetch("/api/admin/content")
+      const response = await adminFetch("/api/admin/content")
       if (response.ok) {
         const data = await response.json()
         setSections(data)
@@ -41,7 +42,7 @@ export default function AdminContentPage() {
         toast.error("Ошибка загрузки секций")
       }
     } catch (error) {
-      console.error("Error fetching sections:", error)
+      console.error("Error fetching sections:")
       toast.error("Ошибка загрузки секций")
     } finally {
       setLoading(false)
@@ -50,7 +51,7 @@ export default function AdminContentPage() {
 
   const toggleSection = async (sectionId: number) => {
     try {
-      const response = await fetch("/api/admin/content", {
+      const response = await adminFetch("/api/admin/content", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -81,7 +82,7 @@ export default function AdminContentPage() {
         toast.error(errorData.error || "Ошибка изменения статуса")
       }
     } catch (error) {
-      console.error("Error toggling section status:", error)
+      console.error("Error toggling section status:")
       toast.error("Ошибка изменения статуса")
     }
   }
@@ -100,7 +101,7 @@ export default function AdminContentPage() {
     setSections(newSections)
 
     try {
-      const response = await fetch("/api/admin/content", {
+      const response = await adminFetch("/api/admin/content", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -117,7 +118,7 @@ export default function AdminContentPage() {
         toast.error("Ошибка обновления порядка")
       }
     } catch (error) {
-      console.error("Error updating order:", error)
+      console.error("Error updating order:")
       toast.error("Ошибка обновления порядка")
     }
   }

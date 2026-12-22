@@ -1,24 +1,15 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { adminDatabase, unavailable } from "@/lib/server-config"
 
-// Проверяем наличие переменных окружения
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co"
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-key"
-
-const supabase = createClient(supabaseUrl, supabaseKey)
-
-// GET /api/admin/checklists/active
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
-    // Проверяем, что переменные окружения настроены
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.warn("Supabase environment variables not configured")
-      return NextResponse.json(
-        { error: "Database not configured" },
-        { status: 503 }
-      )
-    }
-
     const { data: checklist, error } = await supabase
       .from("checklists")
       .select("*")
@@ -26,7 +17,7 @@ export async function GET() {
       .single()
 
     if (error) {
-      console.error("Ошибка получения активного чек-листа:", error)
+      console.error("Ошибка получения активного чек-листа:")
       return NextResponse.json(
         { error: "Активный чек-лист не найден" },
         { status: 404 }
@@ -35,7 +26,9 @@ export async function GET() {
 
     return NextResponse.json({ checklist })
   } catch (error) {
-    console.error("Ошибка сервера:", error)
+    console.error("Ошибка сервера:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

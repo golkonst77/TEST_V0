@@ -13,10 +13,7 @@ export async function GET(req: NextRequest) {
   try {
     // Запускаем Python-скрипт
     const scriptPath = path.join(process.cwd(), 'scripts', 'yandex_parser.py')
-    
-    console.log(`📝 Запускаю Python-скрипт: ${scriptPath}`)
-    console.log(`🏢 ID компании: ${htmlPath}`)
-    
+
     const pythonProcess = spawn('python', ['-X', 'utf8', scriptPath, htmlPath], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { 
@@ -45,13 +42,13 @@ export async function GET(req: NextRequest) {
         // Принудительно декодируем как UTF-8
         const stdout = stdoutBuffer.toString('utf8')
         const stderr = Buffer.concat(stderrBuffers).toString('utf8')
-        console.log(`📊 Python-скрипт завершен с кодом: ${code}`)
+
         // Логируем сырые данные
-        console.log('🐍 [RAW BUFFER]', stdoutBuffer)
-        console.log('🐍 [AS STRING]', stdout)
+        console.log('🐍 [RAW BUFFER]')
+        console.log('🐍 [AS STRING]')
         
         if (code !== 0) {
-          console.error(`❌ Ошибка Python-скрипта: ${stderr}`)
+          console.error("[app/api/yandex-reviews] Operation failed")
           resolve(Response.json({
             reviews: [],
             source: "yandex-maps-python",
@@ -86,8 +83,7 @@ export async function GET(req: NextRequest) {
           }
           
           const result = JSON.parse(jsonMatch[0])
-          console.log(`✅ Python-парсер вернул ${result.total_reviews || 0} отзывов`)
-          
+
           if (result.success) {
             resolve(Response.json({
               reviews: result.reviews || [],
@@ -100,7 +96,7 @@ export async function GET(req: NextRequest) {
               }
             }))
           } else {
-            console.error(`❌ Python-парсер вернул ошибку: ${result.error}`)
+            console.error("[app/api/yandex-reviews] Operation failed")
             resolve(Response.json({
               reviews: [],
               source: result.source || "yandex-maps-python",
@@ -114,8 +110,8 @@ export async function GET(req: NextRequest) {
           }
           
         } catch (parseError) {
-          console.error(`❌ Ошибка парсинга JSON: ${parseError}`)
-          console.error(`📄 Вывод Python: ${stdout}`)
+          console.error("[app/api/yandex-reviews] Operation failed")
+          console.error("[app/api/yandex-reviews] Operation failed")
           resolve(Response.json({
             reviews: [],
             source: "yandex-maps-python",
@@ -131,7 +127,7 @@ export async function GET(req: NextRequest) {
     })
     
   } catch (error) {
-    console.error(`❌ Ошибка запуска Python-скрипта: ${error}`)
+    console.error("[app/api/yandex-reviews] Operation failed")
     return Response.json({
       reviews: [],
       source: "yandex-maps-python",

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from "next/server"
 import { getHeaderConfig, saveHeaderConfig } from "@/lib/header-config-store"
 
@@ -5,7 +6,9 @@ export const dynamic = "force-dynamic"
 export const revalidate = 0
 export const runtime = "nodejs"
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const result = await getHeaderConfig()
     return NextResponse.json(
@@ -26,12 +29,14 @@ export async function GET() {
       },
     )
   } catch (error) {
-    console.error("Failed to load admin header config:", error)
+    console.error("Failed to load admin header config:")
     return NextResponse.json({ success: false, error: "Failed to load header config" }, { status: 500 })
   }
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const body = await request.json()
     const saved = await saveHeaderConfig({
@@ -45,7 +50,7 @@ export async function PUT(request: NextRequest) {
       backupPath: saved.backupPath,
     })
   } catch (error) {
-    console.error("Failed to save admin header config:", error)
+    console.error("Failed to save admin header config:")
     return NextResponse.json({ success: false, error: "Failed to save header config" }, { status: 500 })
   }
 }

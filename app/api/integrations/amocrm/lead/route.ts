@@ -43,11 +43,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, leadId, contactId: contact?.id });
   } catch (err: any) {
     // Hide internal details but keep message in logs
-    console.error("/api/integrations/amocrm/lead error", err);
+    console.error("/api/integrations/amocrm/lead error");
     return NextResponse.json({ error: "Failed to create lead" }, { status: 500 });
   }
 }
-
-
-
 

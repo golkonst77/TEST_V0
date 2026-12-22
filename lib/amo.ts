@@ -1,3 +1,4 @@
+import { configured } from "./server-config"
 /**
  * amoCRM minimal client
  *
@@ -36,11 +37,11 @@ const AMO_RESPONSIBLE_USER_ID = process.env.AMO_RESPONSIBLE_USER_ID;
 
 function assertEnv() {
   const missing: string[] = [];
-  if (!AMO_SUBDOMAIN) missing.push("AMO_SUBDOMAIN");
-  if (!AMO_CLIENT_ID) missing.push("AMO_CLIENT_ID");
-  if (!AMO_CLIENT_SECRET) missing.push("AMO_CLIENT_SECRET");
-  if (!AMO_REDIRECT_URI) missing.push("AMO_REDIRECT_URI");
-  if (!AMO_REFRESH_TOKEN) missing.push("AMO_REFRESH_TOKEN");
+  if (!configured(AMO_SUBDOMAIN) || !/^[a-z0-9-]+$/i.test(AMO_SUBDOMAIN)) missing.push("AMO_SUBDOMAIN");
+  if (!configured(AMO_CLIENT_ID)) missing.push("AMO_CLIENT_ID");
+  if (!configured(AMO_CLIENT_SECRET)) missing.push("AMO_CLIENT_SECRET");
+  if (!configured(AMO_REDIRECT_URI)) missing.push("AMO_REDIRECT_URI");
+  if (!configured(AMO_REFRESH_TOKEN)) missing.push("AMO_REFRESH_TOKEN");
   if (missing.length) {
     throw new Error(`Missing environment variables: ${missing.join(", ")}`);
   }
@@ -77,8 +78,7 @@ async function getAccessToken(): Promise<string> {
   });
 
   if (!resp.ok) {
-    const text = await resp.text();
-    throw new Error(`amoCRM auth failed: ${resp.status} ${text}`);
+    throw new Error("amoCRM authentication failed")
   }
 
   const data = (await resp.json()) as AmoAuthResponse;
@@ -109,15 +109,7 @@ async function amoFetch(path: string, init?: RequestInit, retry401 = true) {
   }
 
   if (!resp.ok) {
-    // Try to parse amo error for debugging
-    let detail: string | undefined;
-    try {
-      const j = (await resp.json()) as AmoApiError | any;
-      detail = typeof j === "string" ? j : j?.title || j?.detail;
-    } catch {
-      detail = await resp.text();
-    }
-    throw new Error(`amoCRM request failed: ${resp.status} ${detail ?? ""}`);
+    throw new Error("amoCRM request failed")
   }
 
   return resp.json();
@@ -242,7 +234,4 @@ export function formatQuizNote(data: {
 }
 
 export { normalizePhone };
-
-
-
 

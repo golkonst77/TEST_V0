@@ -46,7 +46,7 @@ export function useAdminAuth() {
         setIsAuthenticated(false)
       }
     } catch (error) {
-      console.error("Auth check error:", error)
+      console.error("Auth check error:")
       // При ошибке сети не удаляем токен, просто считаем не авторизованным
       setIsAuthenticated(false)
     } finally {
@@ -65,7 +65,7 @@ export function useAdminAuth() {
     try {
       checkAuth()
     } catch (error) {
-      console.error("Error in checkAuth effect:", error)
+      console.error("Error in checkAuth effect:")
       setIsLoading(false)
       setIsAuthenticated(false)
     }
@@ -81,7 +81,7 @@ export function useAdminAuth() {
         }
       }
     } catch (error) {
-      console.error("Error in redirect effect:", error)
+      console.error("Error in redirect effect:")
     }
   }, [isAuthenticated, isLoading, router])
 

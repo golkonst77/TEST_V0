@@ -1,5 +1,6 @@
 'use client'
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -61,13 +62,13 @@ export default function VideoReviewsAdmin() {
 
   const fetchReviews = async () => {
     try {
-      const response = await fetch('/api/admin/video-reviews')
+      const response = await adminFetch('/api/admin/video-reviews')
       if (response.ok) {
         const data = await response.json()
         setReviews(data.reviews || [])
       }
     } catch (err) {
-      console.error('Ошибка загрузки видеоотзывов:', err)
+      console.error('Ошибка загрузки видеоотзывов:')
     } finally {
       setLoading(false)
     }
@@ -88,7 +89,7 @@ export default function VideoReviewsAdmin() {
       uploadData.append('video', file)
       console.log("VIDEO FORMDATA HAS FILE", uploadData.get("video"))
       
-      const response = await fetch('/api/upload/video', {
+      const response = await adminFetch('/api/upload/video', {
         method: 'POST',
         body: uploadData,
       })
@@ -135,7 +136,7 @@ export default function VideoReviewsAdmin() {
       toast({ title: "Видео загружено", description: "Файл успешно загружен" })
       
     } catch (error) {
-      console.error('Ошибка загрузки видео:', error)
+      console.error('Ошибка загрузки видео:')
       const message = error instanceof Error ? error.message : 'Не удалось загрузить видео'
       setError(message)
       setUploadedVideoUrl("")
@@ -161,7 +162,7 @@ export default function VideoReviewsAdmin() {
     
     try {
       const payload = { ...formData, video_url: uploadedVideoUrl }
-      const response = await fetch('/api/admin/video-reviews', {
+      const response = await adminFetch('/api/admin/video-reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -195,7 +196,7 @@ export default function VideoReviewsAdmin() {
 
   const togglePublish = async (id: number, is_published: boolean) => {
     try {
-      const response = await fetch(`/api/admin/video-reviews/${id}`, {
+      const response = await adminFetch(`/api/admin/video-reviews/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_published: !is_published }),
@@ -205,7 +206,7 @@ export default function VideoReviewsAdmin() {
         fetchReviews()
       }
     } catch (err) {
-      console.error('Ошибка обновления статуса:', err)
+      console.error('Ошибка обновления статуса:')
     }
   }
 
@@ -213,7 +214,7 @@ export default function VideoReviewsAdmin() {
     if (!confirm('Удалить этот видеоотзыв?')) return
     
     try {
-      const response = await fetch(`/api/admin/video-reviews/${id}`, {
+      const response = await adminFetch(`/api/admin/video-reviews/${id}`, {
         method: 'DELETE',
       })
       
@@ -221,7 +222,7 @@ export default function VideoReviewsAdmin() {
         fetchReviews()
       }
     } catch (err) {
-      console.error('Ошибка удаления:', err)
+      console.error('Ошибка удаления:')
     }
   }
 

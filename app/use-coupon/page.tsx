@@ -3,11 +3,6 @@
 import { CouponUsage } from "@/components/coupon-usage"
 
 export default function UseCouponPage() {
-  const handleCouponUsed = (couponCode: string) => {
-    console.log('Купон использован:', couponCode)
-    // Здесь можно добавить дополнительную логику после использования купона
-  }
-
   return (
     <div className="min-h-screen bg-gray-50 py-12">
       <div className="max-w-2xl mx-auto px-4">
@@ -21,7 +16,6 @@ export default function UseCouponPage() {
         </div>
         
         <CouponUsage 
-          onCouponUsed={handleCouponUsed}
           className="max-w-md mx-auto"
         />
         

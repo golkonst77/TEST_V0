@@ -1,17 +1,15 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-let supabase: any = null
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey)
-}
+const db = adminDatabase()
+const supabase = db ? createClient(db.url, db.key) : null
 
 export async function GET(req: NextRequest) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Supabase не настроен' }, { status: 500 })
-  }
+  const denied = requireAdmin(req)
+  if (denied) return denied
+  if (!supabase) return unavailable()
 
   try {
     // Пробуем получить данные из таблицы reviews
@@ -23,7 +21,7 @@ export async function GET(req: NextRequest) {
     if (error) {
       return NextResponse.json({ 
         exists: false, 
-        error: error.message,
+        error: "Ошибка операции",
         code: error.code 
       })
     }
@@ -40,3 +38,5 @@ export async function GET(req: NextRequest) {
     })
   }
 }
+
+export const dynamic = "force-dynamic"

@@ -29,7 +29,7 @@ export async function GET() {
       }
     })
   } catch (error) {
-    console.error("Error checking maintenance mode:", error)
+    console.error("Error checking maintenance mode:")
     return NextResponse.json({ 
       maintenanceMode: false,
       message: "Error checking maintenance mode, defaulting to normal mode" 

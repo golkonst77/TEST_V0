@@ -41,7 +41,7 @@
 ### 2. Переменные окружения
 Добавьте в `.env.local`:
 ```
-CRON_SECRET=your-secret-key-for-cron-jobs
+CRON_SECRET=
 ```
 
 ### 3. Настройка email сервиса
@@ -107,7 +107,7 @@ await sgMail.send(msg)
 Настройте внешний cron (например, cron-job.org) для вызова:
 ```
 POST https://your-domain.com/api/newsletter/scheduled
-Authorization: Bearer your-cron-secret
+Authorization: Bearer <CRON_SECRET>
 ```
 
 ## Использование

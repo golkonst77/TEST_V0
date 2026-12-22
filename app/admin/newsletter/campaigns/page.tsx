@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from "react"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
@@ -43,7 +44,7 @@ export default function CampaignsPage() {
 
   const fetchCampaigns = async () => {
     try {
-      const response = await fetch('/api/newsletter/campaigns')
+      const response = await adminFetch('/api/newsletter/campaigns')
       const data = await response.json()
       
       if (response.ok) {
@@ -65,7 +66,7 @@ export default function CampaignsPage() {
 
     setSendingId(campaignId)
     try {
-      const response = await fetch(`/api/newsletter/campaigns/${campaignId}/send`, {
+      const response = await adminFetch(`/api/newsletter/campaigns/${campaignId}/send`, {
         method: 'POST'
       })
       
@@ -90,7 +91,7 @@ export default function CampaignsPage() {
     }
 
     try {
-      const response = await fetch(`/api/newsletter/campaigns/${campaignId}`, {
+      const response = await adminFetch(`/api/newsletter/campaigns/${campaignId}`, {
         method: 'DELETE'
       })
       

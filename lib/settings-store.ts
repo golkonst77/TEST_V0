@@ -38,16 +38,13 @@ export interface SiteSettings {
 const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY
 
-console.log("Supabase URL:", supabaseUrl ? "Configured" : "Not configured")
-console.log("Supabase Key:", supabaseKey ? "Configured" : "Not configured")
-
 let supabase: any = null
 if (supabaseUrl && supabaseKey) {
   try {
     supabase = createClient(supabaseUrl, supabaseKey)
     console.log("Supabase client created successfully")
   } catch (error) {
-    console.error("Error creating Supabase client:", error)
+    console.error("Error creating Supabase client:")
     supabase = null
   }
 } else {
@@ -135,7 +132,7 @@ async function applyCmsSettingsOverlay(settings: SiteSettings): Promise<SiteSett
 
     return overlaid
   } catch (error) {
-    console.warn("CMS settings overlay failed:", error)
+    console.warn("CMS settings overlay failed:")
     return settings
   }
 }
@@ -145,11 +142,10 @@ async function getSettingsFallback() {
     const path = getCmsStoragePath("site-settings.json")
     if (existsSync(path)) {
       const data = await readCmsJson<Record<string, unknown>>("site-settings.json")
-      console.log("Settings loaded from CMS storage:", path)
       return withHeaderLogo(mapDatabaseToSettings(data))
     }
   } catch (error) {
-    console.warn("CMS settings fallback failed:", error)
+    console.warn("CMS settings fallback failed:")
   }
   console.warn("Using in-memory settings fallback")
   return withHeaderLogo(localSettings)
@@ -170,7 +166,7 @@ export async function getSettings(): Promise<any> {
       .single();
     
     if (error) {
-      console.error("Error fetching settings from Supabase:", error);
+      console.error("Error fetching settings from Supabase:");
       
       // Если таблица не существует, возвращаем локальные настройки
       if (error.code === "42P01") {
@@ -179,17 +175,12 @@ export async function getSettings(): Promise<any> {
       return getSettingsFallback()
     }
 
-    console.log("Settings fetched successfully from Supabase:", data)
     const settings = await applyCmsSettingsOverlay(mapDatabaseToSettings(data))
     return withHeaderLogo(settings)
   } catch (error) {
-    console.error("Exception while fetching settings:", error)
+    console.error("Exception while fetching settings:")
     if (error instanceof Error) {
-      console.error("Error details:", {
-        message: error.message,
-        name: error.name,
-        stack: error.stack,
-      })
+      console.error("Error details:")
     }
     return getSettingsFallback()
   }
@@ -232,7 +223,7 @@ async function updateSettingsInCms(newSettings: Partial<SiteSettings>): Promise<
     localSettings = { ...localSettings, ...saved }
     return saved
   } catch (error) {
-    console.error("Failed to update CMS settings:", error)
+    console.error("Failed to update CMS settings:")
     return null
   }
 }
@@ -248,7 +239,6 @@ export async function updateSettings(newSettings: Partial<SiteSettings>): Promis
   }
 
   try {
-    console.log("Attempting to update settings with:", newSettings);
     
     // Маппинг полей для базы данных
     const dbSettings = {
@@ -276,7 +266,6 @@ export async function updateSettings(newSettings: Partial<SiteSettings>): Promis
       Object.entries(dbSettings).filter(([_, value]) => value !== undefined)
     )
     
-    console.log("Mapped settings for database:", cleanSettings);
     
     // Сначала пытаемся обновить существующую запись
     const { data: updateData, error: updateError } = await supabase
@@ -286,7 +275,7 @@ export async function updateSettings(newSettings: Partial<SiteSettings>): Promis
       .select();
     
     if (updateError) {
-      console.error("Error updating settings in Supabase:", updateError);
+      console.error("Error updating settings in Supabase:");
       
       // Если таблица не существует или запись не найдена, пытаемся создать
       if (updateError.code === '42P01' || updateError.code === 'PGRST116') {
@@ -298,21 +287,19 @@ export async function updateSettings(newSettings: Partial<SiteSettings>): Promis
           .select();
         
         if (insertError) {
-          console.error("Error inserting settings in Supabase:", insertError);
+          console.error("Error inserting settings in Supabase:");
           return cmsUpdated;
         }
         
-        console.log("Settings inserted successfully:", insertData);
         return cmsUpdated ?? (insertData?.[0] ? mapDatabaseToSettings(insertData[0]) : null);
       }
       
       return cmsUpdated;
     }
     
-    console.log("Settings updated successfully:", updateData);
     return cmsUpdated ?? (updateData?.[0] ? mapDatabaseToSettings(updateData[0]) : null);
   } catch (error) {
-    console.error("Exception while updating settings:", error);
+    console.error("Exception while updating settings:");
     return cmsUpdated;
   }
 }

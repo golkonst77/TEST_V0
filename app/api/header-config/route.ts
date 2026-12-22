@@ -25,7 +25,7 @@ export async function GET() {
       },
     )
   } catch (error) {
-    console.error("Failed to load header config:", error)
+    console.error("Failed to load header config:")
     return NextResponse.json({ error: "Failed to load header config" }, { status: 500 })
   }
 }

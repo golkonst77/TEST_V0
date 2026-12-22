@@ -1,3 +1,5 @@
+const token = process.env.WHAPI_TOKEN
+if (!token?.trim()) throw new Error("WHAPI_TOKEN is required")
 const fetch = require('node-fetch');
 
 async function testWhapi() {
@@ -7,29 +9,26 @@ async function testWhapi() {
     caption: 'Test PDF'
   };
 
-  console.log('Payload:', JSON.stringify(payload, null, 2));
 
   try {
     const response = await fetch('https://gate.whapi.cloud/messages/document', {
       method: 'POST',
       headers: {
-        'Authorization': 'Bearer QlZ00L1DXVAv17SfAoTtarbseCNIKaIo',
+        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload)
     });
 
     const responseText = await response.text();
-    console.log('Status:', response.status);
-    console.log('Response:', responseText);
 
     if (!response.ok) {
-      console.error('Error:', response.status, responseText);
+      console.error('Error:');
     } else {
       console.log('Success!');
     }
   } catch (error) {
-    console.error('Network error:', error);
+    console.error('Network error:');
   }
 }
 

@@ -1,17 +1,15 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-let supabase: any = null
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey)
-}
+const db = adminDatabase()
+const supabase = db ? createClient(db.url, db.key) : null
 
 export async function POST(req: NextRequest) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Supabase не настроен' }, { status: 500 })
-  }
+  const denied = requireAdmin(req)
+  if (denied) return denied
+  if (!supabase) return unavailable()
 
   try {
     // SQL для создания таблицы reviews
@@ -37,7 +35,7 @@ export async function POST(req: NextRequest) {
     const { error } = await supabase.rpc('exec_sql', { sql: createTableSQL })
     
     if (error) {
-      console.error('Error creating table:', error)
+      console.error('Error creating table:')
       return NextResponse.json({ error: String(error) }, { status: 500 })
     }
 
@@ -53,13 +51,13 @@ export async function POST(req: NextRequest) {
     const { error: indexError } = await supabase.rpc('exec_sql', { sql: createIndexesSQL })
     
     if (indexError) {
-      console.error('Error creating indexes:', indexError)
+      console.error('Error creating indexes:')
       return NextResponse.json({ error: String(indexError) }, { status: 500 })
     }
 
     return NextResponse.json({ success: true, message: 'Таблица reviews успешно создана' })
   } catch (error: any) {
-    console.error('Error in create-reviews-table API:', error)
+    console.error('Error in create-reviews-table API:')
     return NextResponse.json({ error: String(error) }, { status: 500 })
   }
 }

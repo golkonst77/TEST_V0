@@ -8,7 +8,7 @@ export const revalidate = 0
 export async function GET() {
   try {
     const { config, diagnostics } = await getHomepageSectionsConfig()
-    console.log("HOMEPAGE SECTIONS LOADED", diagnostics)
+    console.log("HOMEPAGE SECTIONS LOADED")
 
     return NextResponse.json(config, {
       headers: {
@@ -18,7 +18,7 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error('Error reading sections config:', error)
+    console.error('Error reading sections config:')
     return NextResponse.json(
       { error: "Failed to load homepage sections config" },
       { status: 500 },

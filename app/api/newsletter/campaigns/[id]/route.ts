@@ -1,3 +1,5 @@
+import { newsletterDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -14,6 +16,9 @@ function getSupabaseClient() {
 
 // Получение конкретной кампании
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!newsletterDatabase()) return unavailable()
   try {
     const supabase = getSupabaseClient()
     const { data: campaign, error } = await supabase
@@ -23,19 +28,22 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       .single()
 
     if (error) {
-      console.error('Supabase error:', error)
+      console.error('Supabase error:')
       return NextResponse.json({ error: 'Кампания не найдена' }, { status: 404 })
     }
 
     return NextResponse.json({ campaign })
   } catch (error) {
-    console.error('Error fetching campaign:', error)
+    console.error('Error fetching campaign:')
     return NextResponse.json({ error: 'Внутренняя ошибка сервера' }, { status: 500 })
   }
 }
 
 // Обновление кампании
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!newsletterDatabase()) return unavailable()
   try {
     const supabase = getSupabaseClient()
     const { subject, content, scheduled_at, status } = await request.json()
@@ -54,19 +62,22 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       .single()
 
     if (error) {
-      console.error('Supabase error:', error)
+      console.error('Supabase error:')
       return NextResponse.json({ error: 'Ошибка обновления кампании' }, { status: 500 })
     }
 
     return NextResponse.json({ campaign })
   } catch (error) {
-    console.error('Error updating campaign:', error)
+    console.error('Error updating campaign:')
     return NextResponse.json({ error: 'Внутренняя ошибка сервера' }, { status: 500 })
   }
 }
 
 // Удаление кампании
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!newsletterDatabase()) return unavailable()
   try {
     const supabase = getSupabaseClient()
     const { error } = await supabase
@@ -75,13 +86,15 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
       .eq('id', params.id)
 
     if (error) {
-      console.error('Supabase error:', error)
+      console.error('Supabase error:')
       return NextResponse.json({ error: 'Ошибка удаления кампании' }, { status: 500 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error deleting campaign:', error)
+    console.error('Error deleting campaign:')
     return NextResponse.json({ error: 'Внутренняя ошибка сервера' }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

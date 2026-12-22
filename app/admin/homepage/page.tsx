@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from "react"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
@@ -72,7 +73,7 @@ export default function HomepageEditor() {
 
   const fetchConfig = async () => {
     try {
-      const response = await fetch("/api/admin/homepage", { cache: "no-store" })
+      const response = await adminFetch("/api/admin/homepage", { cache: "no-store" })
       if (response.ok) {
         const data = await response.json()
         setConfig(data.hero)
@@ -85,7 +86,7 @@ export default function HomepageEditor() {
         })
       }
     } catch (error) {
-      console.error("Ошибка загрузки конфигурации:", error)
+      console.error("Ошибка загрузки конфигурации:")
       toast({
         title: "Ошибка",
         description: "Не удалось загрузить настройки",
@@ -99,7 +100,7 @@ export default function HomepageEditor() {
   const persistConfig = async (nextConfig: HeroConfig, successMessage = "Настройки главной страницы сохранены") => {
     setSaving(true)
     try {
-      const response = await fetch("/api/admin/homepage", {
+      const response = await adminFetch("/api/admin/homepage", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ hero: nextConfig }),
@@ -124,7 +125,7 @@ export default function HomepageEditor() {
       })
       return true
     } catch (error) {
-      console.error("Ошибка при сохранении:", error)
+      console.error("Ошибка при сохранении:")
       toast({
         title: "Ошибка сохранения",
         description: "Не удалось сохранить настройки",
@@ -201,7 +202,7 @@ export default function HomepageEditor() {
     formData.append('file', file)
 
     try {
-      const response = await fetch('/api/admin/upload', {
+      const response = await adminFetch('/api/admin/upload', {
         method: 'POST',
         body: formData,
       })
@@ -222,7 +223,7 @@ export default function HomepageEditor() {
         })
       }
     } catch (error) {
-      console.error('Homepage: Upload exception:', error)
+      console.error('Homepage: Upload exception:')
       toast({
         title: "Ошибка",
         description: "Ошибка при загрузке изображения",

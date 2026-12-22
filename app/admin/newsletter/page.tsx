@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from "react"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
@@ -67,7 +68,7 @@ export default function NewsletterPage() {
   const fetchData = async () => {
     try {
       // Получаем подписчиков
-      const subscribersResponse = await fetch('/api/newsletter')
+      const subscribersResponse = await adminFetch('/api/newsletter')
       const subscribersData = await subscribersResponse.json()
       
       if (subscribersResponse.ok) {
@@ -76,7 +77,7 @@ export default function NewsletterPage() {
       }
 
       // Получаем статистику кампаний
-      const campaignsResponse = await fetch('/api/newsletter/campaigns')
+      const campaignsResponse = await adminFetch('/api/newsletter/campaigns')
       const campaignsData = await campaignsResponse.json()
       
       if (campaignsResponse.ok) {
@@ -94,18 +95,18 @@ export default function NewsletterPage() {
 
   const fetchSendsayStatus = async () => {
     try {
-      const response = await fetch('/api/newsletter/sync-sendsay')
+      const response = await adminFetch('/api/newsletter/sync-sendsay')
       const data = await response.json()
       setSendsayStatus(data)
     } catch (error) {
-      console.error('Ошибка получения статуса Sendsay:', error)
+      console.error('Ошибка получения статуса Sendsay:')
     }
   }
 
   const syncWithSendsay = async () => {
     setSyncing(true)
     try {
-      const response = await fetch('/api/newsletter/sync-sendsay', {
+      const response = await adminFetch('/api/newsletter/sync-sendsay', {
         method: 'POST'
       })
       const data = await response.json()
@@ -117,7 +118,7 @@ export default function NewsletterPage() {
         alert(`Ошибка синхронизации: ${data.error}`)
       }
     } catch (error) {
-      console.error('Ошибка синхронизации:', error)
+      console.error('Ошибка синхронизации:')
       alert('Ошибка синхронизации с Sendsay')
     } finally {
       setSyncing(false)

@@ -1,14 +1,11 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 // Проверяем наличие переменных окружения
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-let supabase: any = null
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey)
-}
+const db = adminDatabase()
+const supabase = db ? createClient(db.url, db.key) : null
 
 export async function GET(
   request: NextRequest,
@@ -26,13 +23,13 @@ export async function GET(
       .single()
 
     if (error) {
-      console.error('Error fetching review:', error)
+      console.error('Error fetching review:')
       return NextResponse.json({ error: 'Review not found' }, { status: 404 })
     }
 
     return NextResponse.json({ review })
   } catch (error) {
-    console.error('Error in review GET API:', error)
+    console.error('Error in review GET API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -41,9 +38,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!supabase) return unavailable()
 
   try {
     const body = await request.json()
@@ -94,13 +91,13 @@ export async function PUT(
       .single()
 
     if (error) {
-      console.error('Error updating review:', error)
+      console.error('Error updating review:')
       return NextResponse.json({ error: 'Failed to update review' }, { status: 500 })
     }
 
     return NextResponse.json({ review })
   } catch (error) {
-    console.error('Error in review PUT API:', error)
+    console.error('Error in review PUT API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -109,9 +106,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!supabase) return unavailable()
 
   try {
     const { id } = params
@@ -125,13 +122,13 @@ export async function PATCH(
       .single()
 
     if (error) {
-      console.error('Error updating review:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Error updating review:')
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     return NextResponse.json(review)
   } catch (error) {
-    console.error('Error in reviews PATCH API:', error)
+    console.error('Error in reviews PATCH API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -140,9 +137,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!supabase) return unavailable()
 
   try {
     const { id } = params
@@ -153,13 +150,14 @@ export async function DELETE(
       .eq('id', id)
 
     if (error) {
-      console.error('Error deleting review:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Error deleting review:')
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in reviews DELETE API:', error)
+    console.error('Error in reviews DELETE API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+export const dynamic = "force-dynamic"

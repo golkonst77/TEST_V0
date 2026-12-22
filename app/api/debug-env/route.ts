@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 /**
  * @file: route.ts
  * @description: API endpoint для отладки переменных окружения
@@ -6,7 +7,9 @@
 
 import { NextResponse } from 'next/server'
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   return NextResponse.json({
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ? 'SET' : 'NOT SET',
     supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY ? 'SET' : 'NOT SET',
@@ -14,4 +17,6 @@ export async function GET() {
     nodeEnv: process.env.NODE_ENV,
     timestamp: new Date().toISOString()
   })
-} 
+}
+
+export const dynamic = "force-dynamic"

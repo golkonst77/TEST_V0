@@ -1,8 +1,11 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { spawn } from 'child_process'
 import path from 'path'
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdmin(req)
+  if (denied) return denied
   try {
     const { companyId, outputJsonFile } = await req.json()
 
@@ -67,5 +70,4 @@ export async function POST(req: NextRequest) {
     )
   }
 }
-
 

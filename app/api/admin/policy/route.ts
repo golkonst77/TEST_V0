@@ -1,10 +1,13 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from "next/server"
 import fs from "fs/promises"
 import path from "path"
 
 const POLICY_PATH = path.join(process.cwd(), "public", "policy.md")
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const text = await fs.readFile(POLICY_PATH, "utf8")
     return NextResponse.json({ text })
@@ -14,6 +17,8 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied = requireAdmin(req)
+  if (denied) return denied
   try {
     const { text } = await req.json()
     await fs.writeFile(POLICY_PATH, text, "utf8")
@@ -21,4 +26,6 @@ export async function PUT(req: NextRequest) {
   } catch (e) {
     return NextResponse.json({ error: "Не удалось сохранить политику." }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

@@ -31,7 +31,7 @@
 ### 2. Настройте переменные окружения
 ```bash
 # .env.local
-CRON_SECRET=your-secret-key
+CRON_SECRET=
 ```
 
 ### 3. Откройте админ панель

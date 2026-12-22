@@ -1,43 +1,13 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { verifyToken } from "@/lib/auth"
+import { adminConfig, unavailable } from "@/lib/server-config"
 
-function verifySimpleToken(token: string) {
+export async function POST(request: Request) {
+  if (!adminConfig()) return unavailable()
   try {
-    const payload = JSON.parse(atob(token))
-
-    // Проверяем срок действия
-    if (Date.now() > payload.exp) {
-      return null
-    }
-
-    return payload
+    const user = verifyToken((await request.json())?.token)
+    if (user) return Response.json({ valid: true, user }, { headers: { "Cache-Control": "no-store" } })
   } catch {
-    return null
+    // Never log a request body or a token parsing error.
   }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const { token } = await request.json()
-
-    if (!token) {
-      return NextResponse.json({ valid: false, message: "Токен не предоставлен" }, { status: 401 })
-    }
-
-    const payload = verifySimpleToken(token)
-
-    if (payload) {
-      return NextResponse.json({
-        valid: true,
-        user: {
-          username: payload.username,
-          role: payload.role,
-        },
-      })
-    } else {
-      return NextResponse.json({ valid: false, message: "Недействительный токен" }, { status: 401 })
-    }
-  } catch (error) {
-    console.error("Token verification error:", error)
-    return NextResponse.json({ valid: false, message: "Ошибка проверки токена" }, { status: 500 })
-  }
+  return Response.json({ valid: false }, { status: 401 })
 }

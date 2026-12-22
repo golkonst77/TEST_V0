@@ -7,22 +7,14 @@ const DEFAULT_STORAGE_DIR = join(process.cwd(), "data", "storage")
 const isProduction = process.env.NODE_ENV === "production"
 
 function logStorage(action: string, payload: Record<string, unknown>) {
-  console.log(`[cms-storage] ${action}`, {
-    nodeEnv: process.env.NODE_ENV,
-    cmsStorageDirEnv: process.env.CMS_STORAGE_DIR || null,
-    ...payload,
-  })
+
 }
 
 export function getCmsStorageDir() {
   const envDir = process.env.CMS_STORAGE_DIR
   if (isProduction && (!envDir || envDir.trim().length === 0)) {
     const message = "CMS_STORAGE_DIR is required in production. Refusing project-local fallback."
-    console.error(`[cms-storage] ${message}`, {
-      nodeEnv: process.env.NODE_ENV,
-      processCwd: process.cwd(),
-      defaultStorageDir: DEFAULT_STORAGE_DIR,
-    })
+    console.error("[lib/cms-storage.ts] Operation failed")
     throw new Error(message)
   }
   return envDir || DEFAULT_STORAGE_DIR
@@ -88,7 +80,7 @@ export async function readCmsJsonStrict<T>(fileName: string): Promise<{ data: T;
   const targetPath = getCmsStoragePath(fileName)
   if (!existsSync(targetPath)) {
     const message = `CMS file missing: ${targetPath}`
-    console.error("[cms-storage] READ_STRICT_MISSING", { fileName, path: targetPath, nodeEnv: process.env.NODE_ENV })
+    console.error("[cms-storage] READ_STRICT_MISSING")
     throw new Error(message)
   }
   const data = await readCmsJson<T>(fileName)

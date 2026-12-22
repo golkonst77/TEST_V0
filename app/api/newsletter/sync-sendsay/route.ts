@@ -1,3 +1,5 @@
+import { newsletterDatabase, sendsayConfigured, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getSendsayService } from "@/lib/sendsay-service";
@@ -13,7 +15,10 @@ function getSupabaseClient() {
   return createClient(supabaseUrl, supabaseKey);
 }
 
-export async function POST() {
+export async function POST(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!newsletterDatabase() || !sendsayConfigured()) return unavailable()
   try {
     console.log('🔄 Начинаем синхронизацию подписчиков с Sendsay...');
     
@@ -37,7 +42,7 @@ export async function POST() {
       .select('*');
     
     if (subscribersError) {
-      console.error('Ошибка получения подписчиков:', subscribersError);
+      console.error('Ошибка получения подписчиков:');
       return NextResponse.json({ error: 'Ошибка получения подписчиков' }, { status: 500 });
     }
     
@@ -52,9 +57,7 @@ export async function POST() {
     let syncedCount = 0;
     let errorsCount = 0;
     const results = [];
-    
-    console.log(`📧 Синхронизируем ${subscribers.length} подписчиков...`);
-    
+
     // Синхронизируем каждого подписчика
     for (const subscriber of subscribers) {
       try {
@@ -100,19 +103,17 @@ export async function POST() {
         await new Promise(resolve => setTimeout(resolve, 100));
         
       } catch (error) {
-        console.error(`Ошибка синхронизации ${subscriber.email}:`, error);
+        console.error("[app/api/newsletter/sync-sendsay] Operation failed");
         errorsCount++;
         results.push({
           email: subscriber.email,
           action: 'error',
           success: false,
-          error: error instanceof Error ? error.message : 'Неизвестная ошибка'
+          error: 'Неизвестная ошибка'
         });
       }
     }
-    
-    console.log(`✅ Синхронизация завершена: успешно ${syncedCount}, ошибок ${errorsCount}`);
-    
+
     return NextResponse.json({
       success: true,
       message: `Синхронизация завершена: обработано ${subscribers.length} подписчиков`,
@@ -124,16 +125,19 @@ export async function POST() {
     });
     
   } catch (error) {
-    console.error('Ошибка синхронизации с Sendsay:', error);
+    console.error('Ошибка синхронизации с Sendsay:');
     return NextResponse.json({ 
       error: 'Ошибка синхронизации с Sendsay',
-      details: error instanceof Error ? error.message : 'Неизвестная ошибка'
+      details: 'Неизвестная ошибка'
     }, { status: 500 });
   }
 }
 
 // Получение статуса синхронизации
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!newsletterDatabase() || !sendsayConfigured()) return unavailable()
   try {
     const supabase = getSupabaseClient();
     const sendsayService = getSendsayService();
@@ -163,7 +167,9 @@ export async function GET() {
     });
     
   } catch (error) {
-    console.error('Ошибка получения статуса:', error);
+    console.error('Ошибка получения статуса:');
     return NextResponse.json({ error: 'Ошибка получения статуса' }, { status: 500 });
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

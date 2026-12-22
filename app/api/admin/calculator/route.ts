@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { type NextRequest, NextResponse } from "next/server"
 
 // Здесь будет подключение к вашей базе данных
@@ -46,23 +47,26 @@ async function updateCalculatorDataInDB(data: any) {
   //   )
   // }
 
-  console.log("Updating calculator data:", data)
   return true
 }
 
 // GET - получить настройки калькулятора
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const calculatorData = await getCalculatorDataFromDB()
     return NextResponse.json(calculatorData)
   } catch (error) {
-    console.error("Error fetching calculator data:", error)
+    console.error("Error fetching calculator data:")
     return NextResponse.json({ error: "Failed to fetch calculator data" }, { status: 500 })
   }
 }
 
 // PUT - обновить настройки калькулятора
 export async function PUT(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const data = await request.json()
 
@@ -79,7 +83,9 @@ export async function PUT(request: NextRequest) {
       timestamp: new Date().toISOString(),
     })
   } catch (error) {
-    console.error("Error updating calculator:", error)
+    console.error("Error updating calculator:")
     return NextResponse.json({ error: "Failed to update calculator" }, { status: 500 })
   }
 }
+
+export const dynamic = "force-dynamic"

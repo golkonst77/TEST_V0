@@ -1,3 +1,4 @@
+import { adminConfig, unavailable } from "./lib/server-config"
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -15,6 +16,10 @@ const pageStatuses: Record<string, 'published' | 'draft'> = {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && !adminConfig()) {
+    return unavailable()
+  }
 
   // Пропускаем API маршруты, админку, статические файлы и системные маршруты
   if (

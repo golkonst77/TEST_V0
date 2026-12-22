@@ -8,9 +8,6 @@ async function testVideoReviews() {
     const supabaseUrl = process.env.SUPABASE_URL
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-    console.log('URL:', supabaseUrl)
-    console.log('Key:', supabaseKey ? 'Configured' : 'Not configured')
-
     if (!supabaseUrl || !supabaseKey) {
       console.error('Missing environment variables')
       return
@@ -25,7 +22,7 @@ async function testVideoReviews() {
       .limit(5)
 
     if (error) {
-      console.error('Error fetching video_reviews:', error)
+      console.error('Error fetching video_reviews:')
       
       // Если таблица не существует, попробуем создать её
       console.log('Attempting to create video_reviews table...')
@@ -33,15 +30,13 @@ async function testVideoReviews() {
       const { error: createError } = await supabase.rpc('create_video_reviews_table')
       
       if (createError) {
-        console.error('Error creating table:', createError)
+        console.error('Error creating table:')
       } else {
         console.log('Table created successfully')
       }
-    } else {
-      console.log(`Found ${reviews.length} video reviews:`, reviews)
     }
   } catch (error) {
-    console.error('Unhandled error during video_reviews test:', error)
+    console.error('Unhandled error during video_reviews test:')
   }
 }
 

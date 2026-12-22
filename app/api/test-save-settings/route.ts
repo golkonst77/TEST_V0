@@ -1,25 +1,19 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 export async function POST(request: NextRequest) {
-  if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.json({ 
-      error: 'Missing environment variables',
-      details: {
-        supabaseUrl: !!supabaseUrl,
-        supabaseKey: !!supabaseKey
-      }
-    }, { status: 500 })
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
 
   try {
     const body = await request.json()
-    console.log("Test save request body:", body)
     
-    const supabase = createClient(supabaseUrl, supabaseKey)
+    const supabase = createClient(db.url, db.key)
     
     // Пытаемся сохранить тестовые данные
     const testData = {
@@ -40,9 +34,7 @@ export async function POST(request: NextRequest) {
         sunday: "Выходной"
       }
     }
-    
-    console.log("Attempting to save test data:", testData)
-    
+
     // Пытаемся вставить данные
     const { data, error } = await supabase
       .from("settings")
@@ -50,16 +42,14 @@ export async function POST(request: NextRequest) {
       .select()
     
     if (error) {
-      console.error("Error saving test data:", error)
+      console.error("Error saving test data:")
       return NextResponse.json({ 
         error: 'Failed to save test data',
-        details: error.message,
+        details: "Ошибка операции",
         code: error.code
       }, { status: 500 })
     }
-    
-    console.log("Test data saved successfully:", data)
-    
+
     return NextResponse.json({ 
       success: true, 
       message: 'Test data saved successfully',
@@ -67,10 +57,10 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error("Test save error:", error)
+    console.error("Test save error:")
     return NextResponse.json({ 
       error: 'Internal server error',
-      details: error instanceof Error ? error.message : 'Unknown error'
+      details: 'Unknown error'
     }, { status: 500 })
   }
 } 

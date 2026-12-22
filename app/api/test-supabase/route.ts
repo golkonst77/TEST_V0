@@ -1,25 +1,16 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     // Проверяем переменные окружения
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    
-    if (!supabaseUrl || !serviceRoleKey) {
-      return NextResponse.json({
-        success: false,
-        error: 'Отсутствуют переменные окружения Supabase',
-        missing: {
-          supabaseUrl: !supabaseUrl,
-          serviceRoleKey: !serviceRoleKey
-        }
-      }, { status: 400 })
-    }
-
-    // Создаем клиент Supabase
-    const supabase = createClient(supabaseUrl, serviceRoleKey)
+    const db = adminDatabase()
+    if (!db) return unavailable()
+    const supabase = createClient(db.url, db.key)
     
     // Тестируем подключение к базе данных
     let dbConnection = false
@@ -30,13 +21,13 @@ export async function GET() {
         .limit(1)
       
       if (error) {
-        console.error('Ошибка подключения к БД:', error)
+        console.error('Ошибка подключения к БД:')
       } else {
         dbConnection = true
         console.log('✅ Подключение к БД успешно')
       }
     } catch (dbError) {
-      console.error('Ошибка при тесте БД:', dbError)
+      console.error('Ошибка при тесте БД:')
     }
 
     // Тестируем email функционал (без реальной отправки)
@@ -46,23 +37,18 @@ export async function GET() {
       const { data: emailTest, error: emailError } = await supabase.auth.admin.listUsers()
       
       if (emailError) {
-        console.error('Ошибка email сервиса:', emailError)
+        console.error('Ошибка email сервиса:')
       } else {
         emailService = true
         console.log('✅ Email сервис доступен')
       }
     } catch (emailError) {
-      console.error('Ошибка при тесте email:', emailError)
+      console.error('Ошибка при тесте email:')
     }
 
     return NextResponse.json({
       success: true,
       message: 'Тест Supabase завершен',
-      environment: {
-        supabaseUrl: !!supabaseUrl,
-        serviceRoleKey: !!serviceRoleKey,
-        supabaseUrlValue: supabaseUrl ? `${supabaseUrl.substring(0, 20)}...` : null
-      },
       services: {
         database: dbConnection,
         email: emailService
@@ -71,30 +57,24 @@ export async function GET() {
     })
     
   } catch (error) {
-    console.error('Ошибка тестирования Supabase:', error)
+    console.error('Ошибка тестирования Supabase:')
     return NextResponse.json({
       success: false,
       error: 'Ошибка тестирования Supabase',
-      details: error instanceof Error ? error.message : 'Неизвестная ошибка'
+      details: 'Неизвестная ошибка'
     }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const { testEmail } = await request.json()
     
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    
-    if (!supabaseUrl || !serviceRoleKey) {
-      return NextResponse.json({
-        success: false,
-        error: 'Отсутствуют переменные окружения Supabase'
-      }, { status: 400 })
-    }
-
-    const supabase = createClient(supabaseUrl, serviceRoleKey)
+    const db = adminDatabase()
+    if (!db) return unavailable()
+    const supabase = createClient(db.url, db.key)
     
     // В Supabase 2.x нет встроенного метода sendRawEmail
     // Вместо этого создадим запись в базе данных для логирования
@@ -113,16 +93,15 @@ export async function POST(request: NextRequest) {
         .select()
       
       if (error) {
-        console.error('Ошибка создания записи:', error)
+        console.error('Ошибка создания записи:')
         return NextResponse.json({
           success: false,
           error: 'Ошибка создания записи в БД',
-          details: error.message,
+          details: "Ошибка операции",
           suggestion: 'Нужно создать таблицу quiz_notifications или использовать Edge Function'
         }, { status: 400 })
       }
       
-      console.log('✅ Запись создана в БД:', data)
       return NextResponse.json({
         success: true,
         message: 'Тестовое уведомление сохранено в БД',
@@ -131,20 +110,22 @@ export async function POST(request: NextRequest) {
       })
       
     } catch (dbError) {
-      console.error('Ошибка при работе с БД:', dbError)
+      console.error('Ошибка при работе с БД:')
       return NextResponse.json({
         success: false,
         error: 'Ошибка при работе с БД',
-        details: dbError instanceof Error ? dbError.message : 'Неизвестная ошибка',
+        details: 'Неизвестная ошибка',
         suggestion: 'Проверьте структуру БД или создайте таблицу quiz_notifications'
       }, { status: 500 })
     }
     
   } catch (error) {
-    console.error('Ошибка обработки запроса:', error)
+    console.error('Ошибка обработки запроса:')
     return NextResponse.json({
       success: false,
       error: 'Ошибка обработки запроса'
     }, { status: 500 })
   }
 }
+
+export const dynamic = "force-dynamic"

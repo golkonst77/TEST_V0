@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 // Инициализация Supabase клиента
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-
-const supabase = createClient(supabaseUrl, supabaseKey)
+import { databaseConfig, unavailable } from "@/lib/server-config"
 
 export async function POST(request: NextRequest) {
+  const db = databaseConfig(process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
     const body = await request.json()
     const { essential, analytics, marketing, timestamp, version } = body
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
       .select()
 
     if (error) {
-      console.error('Ошибка сохранения согласия в БД:', error)
+      console.error('Ошибка сохранения согласия в БД:')
       // Не возвращаем ошибку клиенту, чтобы не нарушать UX
       // Просто логируем
       return NextResponse.json(
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
     )
 
   } catch (error) {
-    console.error('Ошибка обработки согласия:', error)
+    console.error('Ошибка обработки согласия:')
     
     return NextResponse.json(
       { 
@@ -85,8 +86,4 @@ export async function GET() {
     { status: 200 }
   )
 }
-
-
-
-
 

@@ -29,12 +29,12 @@ Sendsay - это профессиональный российский серв�
 
 ```env
 # Sendsay Configuration
-SENDSAY_API_KEY=ваш_api_ключ_здесь
+SENDSAY_API_KEY=
 
 # Альтернативный способ (не рекомендуется)
 # SENDSAY_LOGIN=ваш_логин
 # SENDSAY_SUBLOGIN=ваш_сублогин
-# SENDSAY_PASSWORD=ваш_пароль
+# SENDSAY_PASSWORD=
 ```
 
 ### 4. Режимы работы

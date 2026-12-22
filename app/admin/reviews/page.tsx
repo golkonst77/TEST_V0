@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from 'react'
 import { AdminLayout } from "@/components/admin-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -55,7 +56,7 @@ export default function ReviewsPage() {
       setError(null)
       
       // Сначала пытаемся загрузить из Supabase
-      const response = await fetch('/api/admin/reviews')
+      const response = await adminFetch('/api/admin/reviews')
       
       if (response.ok) {
         const data = await response.json()
@@ -83,7 +84,7 @@ export default function ReviewsPage() {
       setError('Не удалось загрузить отзывы')
       
     } catch (error) {
-      console.error('Error fetching reviews:', error)
+      console.error('Error fetching reviews:')
       setError('Ошибка при загрузке отзывов')
       setReviews([])
       calculateStats([])
@@ -162,8 +163,6 @@ export default function ReviewsPage() {
             </CardContent>
           </Card>
         </div>
-
-
 
         <Card>
           <CardHeader>

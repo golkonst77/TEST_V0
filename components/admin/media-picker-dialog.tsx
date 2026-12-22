@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -41,11 +42,11 @@ export function MediaPickerDialog({
     const fetchFiles = async () => {
       setLoading(true)
       try {
-        const response = await fetch("/api/admin/media")
+        const response = await adminFetch("/api/admin/media")
         const data = await response.json()
         setFiles(data.files || [])
       } catch (error) {
-        console.error("MediaPicker: failed to load files", error)
+        console.error("MediaPicker: failed to load files")
         setFiles([])
       } finally {
         setLoading(false)

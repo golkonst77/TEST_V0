@@ -1,3 +1,5 @@
+const token = process.env.WHAPI_TOKEN
+if (!token?.trim()) throw new Error("WHAPI_TOKEN is required")
 const fetch = (...args) => import('node-fetch').then(({default: fetch}) => fetch(...args));
 
 async function testWhatsAppAPI() {
@@ -10,7 +12,7 @@ async function testWhatsAppAPI() {
        method: 'POST',
        headers: {
          'Content-Type': 'application/json',
-         'Authorization': 'Bearer K9edm63ZcOVma3QQQZy4vQM7JQOSI1RF',
+         'Authorization': `Bearer ${token}`,
        },
       body: JSON.stringify({
         to: '79106000612', // Тестовый номер
@@ -19,8 +21,6 @@ async function testWhatsAppAPI() {
     });
     
     const result = await response.text();
-    console.log('📤 Статус:', response.status);
-    console.log('📤 Ответ:', result);
     
     if (response.ok) {
       console.log('✅ Текстовое сообщение отправлено успешно!\n');
@@ -28,7 +28,6 @@ async function testWhatsAppAPI() {
       console.log('❌ Ошибка отправки текстового сообщения\n');
     }
   } catch (error) {
-    console.log('❌ Ошибка при отправке текстового сообщения:', error.message, '\n');
   }
   
   // Тест 2: Проверка статуса API
@@ -37,13 +36,11 @@ async function testWhatsAppAPI() {
          const response = await fetch('https://gate.whapi.cloud/status', {
        method: 'GET',
        headers: {
-         'Authorization': 'Bearer K9edm63ZcOVma3QQQZy4vQM7JQOSI1RF',
+         'Authorization': `Bearer ${token}`,
        },
     });
     
     const result = await response.text();
-    console.log('📊 Статус:', response.status);
-    console.log('📊 Ответ:', result);
     
     if (response.ok) {
       console.log('✅ API доступен!\n');
@@ -51,7 +48,6 @@ async function testWhatsAppAPI() {
       console.log('❌ API недоступен\n');
     }
   } catch (error) {
-    console.log('❌ Ошибка при проверке статуса API:', error.message, '\n');
   }
   
   // Тест 3: Проверка баланса
@@ -60,13 +56,11 @@ async function testWhatsAppAPI() {
          const response = await fetch('https://gate.whapi.cloud/balance', {
        method: 'GET',
        headers: {
-         'Authorization': 'Bearer K9edm63ZcOVma3QQQZy4vQM7JQOSI1RF',
+         'Authorization': `Bearer ${token}`,
        },
     });
     
     const result = await response.text();
-    console.log('💰 Статус:', response.status);
-    console.log('💰 Ответ:', result);
     
     if (response.ok) {
       console.log('✅ Баланс получен!\n');
@@ -74,10 +68,9 @@ async function testWhatsAppAPI() {
       console.log('❌ Не удалось получить баланс\n');
     }
   } catch (error) {
-    console.log('❌ Ошибка при получении баланса:', error.message, '\n');
   }
   
   console.log('🏁 Тестирование завершено!');
 }
 
-testWhatsAppAPI().catch(console.error);
+testWhatsAppAPI().catch(() => console.error("WHAPI request failed"));

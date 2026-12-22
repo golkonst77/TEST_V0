@@ -51,7 +51,7 @@ async function ensureUserProfilesTableExists() {
       });
       
       if (createError) {
-        console.error('Ошибка создания таблицы user_profiles:', createError);
+        console.error('Ошибка создания таблицы user_profiles:');
         // Если не удалось создать через rpc, попробуем альтернативный способ
         console.log('Пытаюсь создать таблицу альтернативным способом...');
         
@@ -73,7 +73,7 @@ async function ensureUserProfilesTableExists() {
     }
     
   } catch (error) {
-    console.error('Ошибка при проверке/создании таблицы user_profiles:', error);
+    console.error('Ошибка при проверке/создании таблицы user_profiles:');
   }
 }
 
@@ -98,13 +98,13 @@ export async function GET(request: NextRequest) {
       .single();
 
     if (error && error.code !== 'PGRST116') {
-      console.error('Supabase error:', error);
+      console.error('Supabase error:');
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     return NextResponse.json(profile || null);
   } catch (error) {
-    console.error('API error:', error);
+    console.error('API error:');
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) {
-      console.error('Supabase error:', error);
+      console.error('Supabase error:');
       
       // Если таблица не существует, создаем её и повторяем попытку
       if (error.code === '42P01') {
@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
           .single();
         
         if (retryError) {
-          console.error('Повторная ошибка Supabase:', retryError);
+          console.error('Повторная ошибка Supabase:');
           return NextResponse.json({ error: retryError.message }, { status: 500 });
         }
         
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(profile);
   } catch (error) {
-    console.error('API error:', error);
+    console.error('API error:');
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 } 

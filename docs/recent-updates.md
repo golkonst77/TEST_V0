@@ -160,7 +160,7 @@ npm run version:major  # 1.0.0 → 2.0.0 (breaking changes)
 **Настройка**:
 ```env
 EMAIL_FROM=your-email@yandex.ru
-EMAIL_PASSWORD=your-app-password  # НЕ основной пароль!
+EMAIL_PASSWORD=
 ADMIN_EMAIL=admin@prostoburo.com
 ```
 
@@ -236,7 +236,7 @@ ADMIN_EMAIL=admin@prostoburo.com
 - `POST /api/send-whatsapp` - текстовые сообщения
 - `POST /api/send-whatsapp-document` - файлы
 
-**Токен**: K9edm63ZcOVma3QQQZy4vQM7JQOSI1RF
+**Токен**: <WHAPI_TOKEN>
 
 #### Яндекс.Метрика
 **Статус**: ✅ Активна

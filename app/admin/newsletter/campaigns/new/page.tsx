@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState } from "react"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
@@ -31,7 +32,7 @@ export default function NewCampaignPage() {
 
     setLoading(true)
     try {
-      const response = await fetch('/api/newsletter/campaigns', {
+      const response = await adminFetch('/api/newsletter/campaigns', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

@@ -8,7 +8,7 @@ export const runtime = "nodejs"
 export async function GET() {
   try {
     const { config, diagnostics } = await getHeroConfig()
-    console.log("READING HOMEPAGE CONFIG", diagnostics)
+    console.log("READING HOMEPAGE CONFIG")
     console.log("Публичный API: Отправка настроек главной страницы")
 
     return NextResponse.json(config, {
@@ -19,7 +19,7 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error("Ошибка публичного API главной страницы:", error)
+    console.error("Ошибка публичного API главной страницы:")
     return NextResponse.json({ error: "Homepage config not loaded" }, { status: 500 })
   }
 }

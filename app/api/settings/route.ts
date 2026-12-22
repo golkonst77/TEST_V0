@@ -7,7 +7,6 @@ export const revalidate = 0
 export async function GET() {
   try {
     const settings = await getSettings()
-    console.log("Public API - returning settings:", settings)
     return NextResponse.json(settings, {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
@@ -16,7 +15,7 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error("Error fetching public settings:", error)
+    console.error("Error fetching public settings:")
     
     // Возвращаем локальные настройки вместо ошибки 500
     const fallbackSettings = {

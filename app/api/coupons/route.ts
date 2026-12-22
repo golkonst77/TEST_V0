@@ -1,16 +1,22 @@
+import { databaseConfig, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-function getSupabaseClient() {
+function couponDatabase() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
   
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error("Supabase environment variables not configured");
-  }
-  
-  return createClient(supabaseUrl, supabaseKey);
+  if (supabaseKey === process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null
+  return databaseConfig(supabaseUrl, supabaseKey)
 }
+
+function getSupabaseClient() {
+  const db = couponDatabase()
+  if (!db) throw new Error("Coupon storage unavailable")
+  return createClient(db.url, db.key)
+}
+
 
 // Интерфейс для купона
 interface Coupon {
@@ -42,7 +48,7 @@ async function ensureCouponsTableExists() {
       const { error: createError } = await supabase.rpc('create_coupons_table');
       
       if (createError) {
-        console.error('Ошибка создания таблицы coupons:', createError);
+        console.error('Ошибка создания таблицы coupons:');
         // Если RPC не работает, создаем таблицу через SQL
         const { error: sqlError } = await supabase.rpc('exec_sql', {
           sql: `
@@ -60,17 +66,18 @@ async function ensureCouponsTableExists() {
         });
         
         if (sqlError) {
-          console.error('Ошибка создания таблицы через SQL:', sqlError);
+          console.error('Ошибка создания таблицы через SQL:');
         }
       }
     }
   } catch (error) {
-    console.error('Ошибка проверки таблицы coupons:', error);
+    console.error('Ошибка проверки таблицы coupons:');
   }
 }
 
 // POST - создание нового купона
 export async function POST(request: NextRequest) {
+  if (!couponDatabase()) return unavailable()
   try {
     const { code, phone, discount, business_type } = await request.json()
     
@@ -102,7 +109,7 @@ export async function POST(request: NextRequest) {
       .single();
     
     if (error) {
-      console.error('Ошибка Supabase при сохранении купона:', { code: (error as any).code, message: error.message, details: (error as any).details, hint: (error as any).hint });
+      console.error('Ошибка Supabase при сохранении купона:');
       // Конфликт уникального кода купона
       if ((error as any).code === '23505') {
         return NextResponse.json(
@@ -111,16 +118,14 @@ export async function POST(request: NextRequest) {
         );
       }
       return NextResponse.json(
-        { error: 'Ошибка при сохранении купона', code: (error as any).code, message: error.message, details: (error as any).details, hint: (error as any).hint },
+        { error: 'Ошибка при сохранении купона', code: (error as any).code, message: "Ошибка операции", details: (error as any).details, hint: (error as any).hint },
         { status: 500 }
       );
     }
-    
-    console.log('Новый купон сохранен:', data);
-    
+
     return NextResponse.json({ success: true, coupon: data });
   } catch (error) {
-    console.error('Ошибка при сохранении купона:', error);
+    console.error('Ошибка при сохранении купона:');
     return NextResponse.json(
       { error: 'Ошибка сервера при сохранении купона' },
       { status: 500 }
@@ -129,7 +134,10 @@ export async function POST(request: NextRequest) {
 }
 
 // GET - получение всех купонов
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!couponDatabase()) return unavailable()
   try {
     const supabase = getSupabaseClient();
     
@@ -139,7 +147,7 @@ export async function GET() {
       .order('created_at', { ascending: false });
     
     if (error) {
-      console.error('Ошибка Supabase при получении купонов:', error);
+      console.error('Ошибка Supabase при получении купонов:');
       return NextResponse.json(
         { error: 'Ошибка при получении купонов: ' + error.message },
         { status: 500 }
@@ -148,7 +156,7 @@ export async function GET() {
     
     return NextResponse.json({ coupons: data || [] });
   } catch (error) {
-    console.error('Ошибка при получении купонов:', error);
+    console.error('Ошибка при получении купонов:');
     return NextResponse.json(
       { error: 'Ошибка сервера при получении купонов' },
       { status: 500 }
@@ -158,6 +166,7 @@ export async function GET() {
 
 // PUT - отметить купон как использованный
 export async function PUT(request: NextRequest) {
+  if (!couponDatabase()) return unavailable()
   try {
     const { code } = await request.json()
     
@@ -181,7 +190,7 @@ export async function PUT(request: NextRequest) {
       .single();
     
     if (error) {
-      console.error('Ошибка Supabase при обновлении купона:', error);
+      console.error('Ошибка Supabase при обновлении купона:');
       return NextResponse.json(
         { error: 'Ошибка при обновлении купона: ' + error.message },
         { status: 500 }
@@ -197,10 +206,12 @@ export async function PUT(request: NextRequest) {
     
     return NextResponse.json({ success: true, coupon: data });
   } catch (error) {
-    console.error('Ошибка при обновлении купона:', error);
+    console.error('Ошибка при обновлении купона:');
     return NextResponse.json(
       { error: 'Ошибка сервера при обновлении купона' },
       { status: 500 }
     );
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

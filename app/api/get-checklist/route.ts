@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       .single()
 
     if (error) {
-      console.error("Ошибка получения активного чек-листа:", error)
+      console.error("Ошибка получения активного чек-листа:")
       return NextResponse.json(
         { error: "Активный чек-лист не найден" },
         { status: 404 }
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       }
     })
   } catch (error) {
-    console.error("Ошибка сервера:", error)
+    console.error("Ошибка сервера:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
 } 

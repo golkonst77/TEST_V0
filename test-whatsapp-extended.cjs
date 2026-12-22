@@ -1,9 +1,10 @@
+const token = process.env.WHAPI_TOKEN
+if (!token?.trim()) throw new Error("WHAPI_TOKEN is required")
 const fetch = (...args) => import('node-fetch').then(({default: fetch}) => fetch(...args));
 
 async function testWhatsAppExtended() {
   console.log('🧪 Расширенное тестирование WhatsApp API...\n');
   
-  const token = 'QlZ00L1DXVAv17SfAoTtarbseCNIKaIo';
   const testPhone = '79106000612';
   
   // Тест 1: Проверка с разными заголовками
@@ -24,8 +25,6 @@ async function testWhatsAppExtended() {
     });
     
     const result = await response.text();
-    console.log('📤 Статус:', response.status);
-    console.log('📤 Ответ:', result);
     
     if (response.ok) {
       console.log('✅ Сообщение отправлено успешно!\n');
@@ -33,7 +32,6 @@ async function testWhatsAppExtended() {
       console.log('❌ Ошибка отправки\n');
     }
   } catch (error) {
-    console.log('❌ Ошибка:', error.message, '\n');
   }
   
   // Тест 2: Проверка информации о каналах
@@ -48,8 +46,6 @@ async function testWhatsAppExtended() {
     });
     
     const result = await response.text();
-    console.log('📊 Статус:', response.status);
-    console.log('📊 Ответ:', result);
     
     if (response.ok) {
       console.log('✅ Каналы получены!\n');
@@ -57,7 +53,6 @@ async function testWhatsAppExtended() {
       console.log('❌ Не удалось получить каналы\n');
     }
   } catch (error) {
-    console.log('❌ Ошибка:', error.message, '\n');
   }
   
   // Тест 3: Проверка информации об аккаунте
@@ -72,8 +67,6 @@ async function testWhatsAppExtended() {
     });
     
     const result = await response.text();
-    console.log('👤 Статус:', response.status);
-    console.log('👤 Ответ:', result);
     
     if (response.ok) {
       console.log('✅ Информация об аккаунте получена!\n');
@@ -81,7 +74,6 @@ async function testWhatsAppExtended() {
       console.log('❌ Не удалось получить информацию об аккаунте\n');
     }
   } catch (error) {
-    console.log('❌ Ошибка:', error.message, '\n');
   }
   
   // Тест 4: Проверка с другим форматом номера
@@ -100,8 +92,6 @@ async function testWhatsAppExtended() {
     });
     
     const result = await response.text();
-    console.log('📤 Статус:', response.status);
-    console.log('📤 Ответ:', result);
     
     if (response.ok) {
       console.log('✅ Сообщение отправлено успешно!\n');
@@ -109,10 +99,9 @@ async function testWhatsAppExtended() {
       console.log('❌ Ошибка отправки\n');
     }
   } catch (error) {
-    console.log('❌ Ошибка:', error.message, '\n');
   }
   
   console.log('🏁 Расширенное тестирование завершено!');
 }
 
-testWhatsAppExtended().catch(console.error);
+testWhatsAppExtended().catch(() => console.error("WHAPI request failed"));

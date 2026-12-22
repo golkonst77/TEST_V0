@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { useState, useEffect } from "react"
 import { AdminLayout } from "@/components/admin-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -38,11 +39,11 @@ export default function AdminPricingPage() {
 
   const fetchPricingData = async () => {
     try {
-      const response = await fetch("/api/admin/pricing", { cache: "no-store" })
+      const response = await adminFetch("/api/admin/pricing", { cache: "no-store" })
       const pricingData = await response.json()
       setPlans(pricingData.plans || [])
     } catch (error) {
-      console.error("Error fetching pricing data:", error)
+      console.error("Error fetching pricing data:")
       toast({
         title: "Ошибка",
         description: "Не удалось загрузить данные тарифов",
@@ -85,7 +86,7 @@ export default function AdminPricingPage() {
   const handleSave = async () => {
     setSaving(true)
     try {
-      const response = await fetch("/api/admin/pricing", {
+      const response = await adminFetch("/api/admin/pricing", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -102,7 +103,7 @@ export default function AdminPricingPage() {
         throw new Error("Failed to save")
       }
     } catch (error) {
-      console.error("Error saving pricing data:", error)
+      console.error("Error saving pricing data:")
       toast({
         title: "Ошибка",
         description: "Не удалось сохранить изменения",

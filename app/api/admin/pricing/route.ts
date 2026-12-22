@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { type NextRequest, NextResponse } from "next/server"
 import { getCmsFileMeta, readCmsJsonStrict, writeCmsJson } from "@/lib/cms-storage"
 
@@ -36,7 +37,7 @@ function normalizeLegacyPricingText(value: string): string {
     .replace(/режим\s*[«"]?\s*круиз/gi, "формат обслуживания")
 }
 
-const DEFAULT_PRICING_DATA = {
+const DEFAULT_PRICING_DATA: PricingPayload = {
   plans: [
     {
       id: 1,
@@ -205,12 +206,14 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error("Error fetching pricing data:", error)
+    console.error("Error fetching pricing data:")
     return NextResponse.json({ error: "Failed to fetch pricing data" }, { status: 500 })
   }
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const data = await request.json()
     if (!Array.isArray(data?.plans)) {
@@ -220,7 +223,6 @@ export async function PUT(request: NextRequest) {
     const normalized = normalizePricingPayload(data)
     const writeResult = await writeCmsJson(PRICING_CONFIG_FILE, normalized)
     const meta = await getCmsFileMeta(PRICING_CONFIG_FILE)
-    console.log("Updating pricing data:", writeResult)
 
     return NextResponse.json({
       success: true,
@@ -234,7 +236,7 @@ export async function PUT(request: NextRequest) {
       },
     })
   } catch (error) {
-    console.error("Error updating pricing:", error)
+    console.error("Error updating pricing:")
     return NextResponse.json({ error: "Failed to update pricing" }, { status: 500 })
   }
 }

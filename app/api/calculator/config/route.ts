@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from "next/server"
 import { getCmsFileMeta, readCmsJsonOrInit, readCmsJsonStrict, writeCmsJson } from "@/lib/cms-storage"
 
@@ -65,12 +66,14 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error("Error fetching calculator config:", error)
+    console.error("Error fetching calculator config:")
     return NextResponse.json({ error: "Failed to fetch calculator config" }, { status: 500 })
   }
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const newConfig = await request.json()
     
@@ -85,7 +88,6 @@ export async function PUT(request: NextRequest) {
     }
     const writeResult = await writeCmsJson(CALCULATOR_CONFIG_FILE, configToSave)
     const meta = await getCmsFileMeta(CALCULATOR_CONFIG_FILE)
-    console.log("Calculator config updated:", writeResult)
 
     return NextResponse.json({
       success: true,
@@ -99,7 +101,7 @@ export async function PUT(request: NextRequest) {
       },
     })
   } catch (error) {
-    console.error("Error updating calculator config:", error)
+    console.error("Error updating calculator config:")
     return NextResponse.json({ error: "Failed to update calculator config" }, { status: 500 })
   }
 }

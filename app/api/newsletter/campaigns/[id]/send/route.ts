@@ -1,101 +1,11 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getSendsayService } from '@/lib/sendsay-service'
 
-// Импортируем Sendsay API
-require('isomorphic-fetch') // Полифилл для fetch
-const Sendsay = require('sendsay-api')
+import { newsletterDatabase, sendsayConfigured, unavailable } from "@/lib/server-config"
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey = process.env.SUPABASE_KEY!
-const supabase = createClient(supabaseUrl, supabaseKey)
-
-// Инициализируем Sendsay клиент
-const initSendsay = () => {
-  if (!process.env.SENDSAY_API_KEY) {
-    console.warn('SENDSAY_API_KEY не установлен, используется режим симуляции')
-    return null
-  }
-  
-  return new Sendsay({ 
-    apiKey: process.env.SENDSAY_API_KEY 
-  })
-}
-
-// Функция отправки через Sendsay
-const sendEmailViaSendsay = async (campaign: any, subscribers: any[]) => {
-  const sendsay = initSendsay()
-  
-  if (!sendsay) {
-    // Режим симуляции для разработки
-    console.log('🔄 Режим симуляции: отправка кампании', campaign.subject)
-    console.log('📧 Получатели:', subscribers.length)
-    
-    // Симулируем задержку отправки
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    return {
-      success: true,
-      sent: subscribers.length,
-      failed: 0,
-      mode: 'simulation'
-    }
-  }
-  
-  try {
-    // Отправляем рассылку через Sendsay
-    console.log('📨 Отправка через Sendsay API...')
-    
-    // Получаем список подписчиков для Sendsay
-    const emailList = subscribers
-      .filter(sub => sub.is_active && sub.email)
-      .map(sub => sub.email)
-    
-    if (emailList.length === 0) {
-      throw new Error('Нет активных подписчиков для отправки')
-    }
-    
-    // Создаем кампанию в Sendsay
-    const campaignData = {
-      action: 'issue.send',
-      letter: {
-        subject: campaign.subject,
-        body: {
-          html: campaign.content,
-          // Можно добавить текстовую версию
-          text: campaign.content.replace(/<[^>]*>/g, '') // Простое удаление HTML тегов
-        }
-      },
-      sendwhen: 'now',
-      users: {
-        list: emailList
-      }
-    }
-    
-    const response = await sendsay.request(campaignData)
-    
-    if (response.errors) {
-      throw new Error(`Sendsay API ошибка: ${JSON.stringify(response.errors)}`)
-    }
-    
-    console.log('✅ Кампания отправлена через Sendsay:', response)
-    
-    return {
-      success: true,
-      sent: emailList.length,
-      failed: 0,
-      sendsayResponse: response,
-      mode: 'sendsay'
-    }
-    
-  } catch (error) {
-    console.error('❌ Ошибка отправки через Sendsay:', error)
-    throw error
-  }
-}
-
-// Функция логирования результатов
-const logEmailResults = async (campaignId: string, emails: string[], success: boolean, mode: string) => {
+const logEmailResults = async (supabase: SupabaseClient, campaignId: string, emails: string[], success: boolean) => {
   const logs = emails.map(email => ({
     campaign_id: campaignId,
     email: email,
@@ -110,21 +20,23 @@ const logEmailResults = async (campaignId: string, emails: string[], success: bo
       .insert(logs);
     
     if (error) {
-      console.error('Ошибка записи логов:', error);
-    } else {
-      console.log(`📝 Записано ${logs.length} логов (режим: ${mode})`);
+      console.error('Ошибка записи логов:');
     }
   }
 };
 
 // Отправка кампании
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const campaignId = params.id
     
     // Получаем кампанию
-    const supabase = getSupabaseClient()
-    const { data, error } = await supabase
+    const db = newsletterDatabase()
+    if (!db || !sendsayConfigured()) return unavailable()
+    const supabase = createClient(db.url, db.key)
+    const { data: campaign, error: campaignError } = await supabase
       .from('newsletter_campaigns')
       .select('*')
       .eq('id', campaignId)
@@ -145,7 +57,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       .eq('is_active', true)
 
     if (subscribersError) {
-      console.error('Ошибка получения подписчиков:', subscribersError)
+      console.error('Ошибка получения подписчиков:')
       return NextResponse.json({ error: 'Ошибка получения подписчиков' }, { status: 500 })
     }
 
@@ -153,8 +65,6 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       return NextResponse.json({ error: 'Нет активных подписчиков' }, { status: 400 })
     }
 
-    console.log(`🚀 Начинаем отправку кампании "${campaign.subject}" для ${subscribers.length} подписчиков`)
-    
     try {
       // Получаем сервис Sendsay
       const sendsayService = getSendsayService()
@@ -169,12 +79,14 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       // Отправляем через Sendsay
       const sendResult = await sendsayService.sendCampaign(emailCampaign)
       
+      if (!sendResult.success || sendResult.mode !== "sendsay") return unavailable()
+
       // Логируем результаты
       await logEmailResults(
+        supabase,
         campaignId, 
         emailCampaign.recipients, 
-        sendResult.success, 
-        sendResult.mode
+        sendResult.success
       )
       
       // Обновляем статус кампании
@@ -189,13 +101,10 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         .eq('id', campaignId)
 
       if (updateError) {
-        console.error('Ошибка обновления кампании:', updateError)
+        console.error('Ошибка обновления кампании:')
       }
       
-      const message = sendResult.mode === 'simulation' 
-        ? `Кампания отправлена в режиме симуляции для ${sendResult.sent} подписчиков`
-        : `Кампания успешно отправлена через Sendsay для ${sendResult.sent} подписчиков`
-      
+      const message = "Кампания отправлена через Sendsay"
       return NextResponse.json({
         success: true,
         message,
@@ -203,18 +112,17 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         failed_count: sendResult.failed,
         mode: sendResult.mode,
         campaign_id: campaignId,
-        details: sendResult.mode === 'sendsay' ? 'Отправлено через Sendsay API' : 'Режим разработки'
       })
       
     } catch (sendError) {
-      console.error('Ошибка отправки кампании:', sendError)
+      console.error('Ошибка отправки кампании:')
       
       // Логируем неудачную отправку
       await logEmailResults(
+        supabase,
         campaignId, 
         subscribers.map(sub => sub.email).filter(Boolean), 
-        false, 
-        'error'
+        false
       )
       
       // Обновляем статус на ошибку
@@ -228,12 +136,11 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
       
       return NextResponse.json({ 
         error: 'Ошибка отправки кампании',
-        details: sendError instanceof Error ? sendError.message : 'Неизвестная ошибка'
       }, { status: 500 })
     }
     
   } catch (error) {
-    console.error('Общая ошибка API:', error)
+    console.error('Общая ошибка API:')
     return NextResponse.json({ error: 'Внутренняя ошибка сервера' }, { status: 500 })
   }
 } 

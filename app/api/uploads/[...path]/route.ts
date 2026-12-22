@@ -43,7 +43,7 @@ export async function GET(
       },
     })
   } catch (error) {
-    console.error("[uploads] Failed to serve file:", error)
+    console.error("[uploads] Failed to serve file:")
     return new NextResponse("Internal Server Error", { status: 500 })
   }
 }

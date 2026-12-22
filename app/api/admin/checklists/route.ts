@@ -1,24 +1,15 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { adminDatabase, unavailable } from "@/lib/server-config"
 
-// Проверяем наличие переменных окружения
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co"
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-key"
-
-const supabase = createClient(supabaseUrl, supabaseKey)
-
-// GET /api/admin/checklists
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
-    // Проверяем, что переменные окружения настроены
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.warn("Supabase environment variables not configured")
-      return NextResponse.json(
-        { error: "Database not configured" },
-        { status: 503 }
-      )
-    }
-
     const { data: checklists, error } = await supabase
       .from("checklists")
       .select("*")
@@ -28,23 +19,19 @@ export async function GET() {
 
     return NextResponse.json({ checklists })
   } catch (error) {
-    console.error("Ошибка получения чек-листов:", error)
+    console.error("Ошибка получения чек-листов:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
 }
 
 // POST /api/admin/checklists
 export async function POST(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
-    // Проверяем, что переменные окружения настроены
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.warn("Supabase environment variables not configured")
-      return NextResponse.json(
-        { error: "Database not configured" },
-        { status: 503 }
-      )
-    }
-
     const body = await request.json()
     const { name, file_url, quiz_result } = body
 
@@ -65,7 +52,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, checklist })
   } catch (error) {
-    console.error("Ошибка создания чек-листа:", error)
+    console.error("Ошибка создания чек-листа:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

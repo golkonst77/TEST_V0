@@ -1,19 +1,16 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 // Проверяем наличие переменных окружения
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+const db = adminDatabase()
+const supabase = db ? createClient(db.url, db.key) : null
 
-let supabase: any = null
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey)
-}
-
-export async function POST() {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
-  }
+export async function POST(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  if (!supabase) return unavailable()
 
   try {
     console.log('🔄 Начинаю синхронизацию отзывов с Яндекс.Карт...')
@@ -46,17 +43,13 @@ export async function POST() {
         }
       })
     }
-    
-    console.log(`📥 Получено ${yandexData.reviews.length} отзывов с Яндекса`)
-    
+
     // 2. Получаем существующие отзывы из БД
     const { data: existingReviews } = await supabase
       .from('reviews')
       .select('name, text, source')
       .eq('source', 'yandex')
-    
-    console.log(`📊 В БД уже есть ${existingReviews?.length || 0} отзывов с Яндекса`)
-    
+
     // 3. Фильтруем новые отзывы (избегаем дубликатов)
     const newReviews = yandexData.reviews.filter((yandexReview: any) => {
       const isDuplicate = existingReviews?.some((dbReview: any) => 
@@ -65,9 +58,7 @@ export async function POST() {
       )
       return !isDuplicate
     })
-    
-    console.log(`✨ Найдено ${newReviews.length} новых отзывов для импорта`)
-    
+
     if (newReviews.length === 0) {
       return NextResponse.json({
         success: true,
@@ -101,12 +92,10 @@ export async function POST() {
       .select()
     
     if (error) {
-      console.error('❌ Ошибка при сохранении отзывов:', error)
+      console.error('❌ Ошибка при сохранении отзывов:')
       throw error
     }
-    
-    console.log(`✅ Успешно импортировано ${insertedReviews?.length || 0} отзывов`)
-    
+
     // 6. Статистика после импорта
     const { data: stats } = await supabase
       .from('reviews')
@@ -135,10 +124,10 @@ export async function POST() {
     })
     
   } catch (error) {
-    console.error('❌ Ошибка синхронизации отзывов:', error)
+    console.error('❌ Ошибка синхронизации отзывов:')
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Неизвестная ошибка'
+      error: 'Неизвестная ошибка'
     }, { 
       status: 500,
       headers: {

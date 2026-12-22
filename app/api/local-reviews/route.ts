@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'path'
 import fs from 'fs'
@@ -54,10 +55,10 @@ function loadLocalReviews() {
       const content = fs.readFileSync(jsonPath, 'utf-8')
       const data = JSON.parse(content)
       localReviews = data.reviews || []
-      console.log(`Загружено ${localReviews.length} отзывов из ${path.basename(jsonPath)}`)
+
     }
   } catch (error) {
-    console.error('Error loading local reviews:', error)
+    console.error('Error loading local reviews:')
   }
 }
 
@@ -108,6 +109,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdmin(req)
+  if (denied) return denied
   try {
     const body = await req.json()
     const { jsonFile } = body
@@ -134,3 +137,5 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: String(error) }, { status: 500 })
   }
 }
+
+export const dynamic = "force-dynamic"

@@ -92,7 +92,7 @@ create index if not exists idx_quiz_coupons_created_at on public.quiz_coupons(cr
 Убедитесь, что в `.env.local` правильно указаны:
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://qbjcdftphxredexkwsui.supabase.co
-SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+SUPABASE_KEY=
 ```
 
 ## Восстановление полной функциональности

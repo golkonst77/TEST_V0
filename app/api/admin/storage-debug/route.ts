@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { getCmsStorageDiagnostics, readCmsJson } from "@/lib/cms-storage"
 import { getHomepageSectionsConfig } from "@/lib/visibility-store"
@@ -15,7 +16,9 @@ async function safeRead(fileName: string) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const [sections, hero, calcData, pricingData, diagnostics] = await Promise.all([
       getHomepageSectionsConfig(),
@@ -67,11 +70,11 @@ export async function GET() {
       },
     )
   } catch (error) {
-    console.error("Storage debug endpoint error:", error)
+    console.error("Storage debug endpoint error:")
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : "Unknown storage debug error",
+        error: "Unknown storage debug error",
       },
       { status: 500 },
     )

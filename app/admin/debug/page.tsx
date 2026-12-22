@@ -33,7 +33,7 @@ export default function DebugPage() {
           
           <div className="p-4 bg-green-50 rounded-md">
             <h2 className="font-semibold text-green-900 mb-2">localStorage:</h2>
-            <p className="text-green-700">Токен: {token ? token.substring(0, 50) + "..." : "Нет токена"}</p>
+            <p className="text-green-700">Токен: {token ? "Есть" : "Нет токена"}</p>
           </div>
           
           <div className="flex space-x-2">

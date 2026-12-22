@@ -1,10 +1,13 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from "next/server"
 import { readdir, stat } from "fs/promises"
 import { join } from "path"
 import { existsSync } from "fs"
 import { ensureUploadsDir, getUploadPublicUrl, getUploadsDir } from "@/lib/uploads-storage"
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const uploadsDir = await ensureUploadsDir()
 
@@ -37,12 +40,14 @@ export async function GET() {
       uploadsDir: getUploadsDir(),
     })
   } catch (error) {
-    console.error("Ошибка получения медиафайлов:", error)
+    console.error("Ошибка получения медиафайлов:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
 }
 
 export async function DELETE(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const { fileName } = await request.json()
 
@@ -62,7 +67,9 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json({ success: true, message: "Файл удален" })
   } catch (error) {
-    console.error("Ошибка удаления файла:", error)
+    console.error("Ошибка удаления файла:")
     return NextResponse.json({ error: "Ошибка сервера" }, { status: 500 })
   }
 }
+
+export const dynamic = "force-dynamic"

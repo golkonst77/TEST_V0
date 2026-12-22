@@ -20,7 +20,7 @@ function loadEnvLocal() {
       }
     }
   } catch (error) {
-    console.error('Ошибка загрузки .env.local:', error.message);
+    console.error('Ошибка загрузки .env.local:');
   }
 }
 
@@ -38,9 +38,7 @@ async function testRealSendsayAPI() {
       console.log('💡 Проверьте содержимое файла .env.local');
       return;
     }
-    
-    console.log('🔑 API ключ найден:', apiKey.substring(0, 15) + '...');
-    
+
     // Инициализируем Sendsay
     const sendsay = new Sendsay({ apiKey });
     
@@ -53,11 +51,7 @@ async function testRealSendsayAPI() {
     });
     
     console.log('✅ Соединение установлено!');
-    console.log('📊 Информация об аккаунте:');
-    console.log(`   ID: ${response.list['about.id']}`);
-    console.log(`   Название: ${response.list['about.name'] || 'Не указано'}`);
-    console.log(`   Email: ${response.list['about.owner.email']}`);
-    
+
     // Проверяем возможность добавления подписчика
     console.log('\n👤 Тестирование добавления подписчика...');
     
@@ -75,10 +69,9 @@ async function testRealSendsayAPI() {
     console.log('🌐 Админ панель: http://localhost:3000/admin');
     
   } catch (error) {
-    console.error('❌ Ошибка:', error.message);
+    console.error('❌ Ошибка:');
     
     if (error.message.includes('401') || error.message.includes('Unauthorized')) {
-      console.log('\n💡 Ошибка авторизации:');
       console.log('- Проверьте правильность API ключа');
       console.log('- Убедитесь что API пользователь активен в Sendsay');
       console.log('- Проверьте права API пользователя');
@@ -86,12 +79,10 @@ async function testRealSendsayAPI() {
       console.log('\n💡 Недостаточно прав для выполнения операции');
       console.log('- Проверьте права API пользователя в Sendsay');
     } else if (error.message.includes('network') || error.message.includes('fetch')) {
-      console.log('\n💡 Проблемы с сетью:');
       console.log('- Проверьте подключение к интернету');
       console.log('- Возможно, Sendsay API временно недоступен');
     }
     
-    console.log('\n🔧 Что делать:');
     console.log('1. Проверьте API ключ в личном кабинете Sendsay');
     console.log('2. Убедитесь что API пользователь активен');
     console.log('3. Проверьте права API пользователя');

@@ -97,16 +97,16 @@ cp env.example .env.local
 # Обязательные
 NEXT_PUBLIC_SUPABASE_URL=your_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_key
+SUPABASE_SERVICE_ROLE_KEY=
 ADMIN_EMAIL=your-admin@email.com
 
 # Опциональные (для полного функционала)
-RESEND_API_KEY=your_resend_api_key
+RESEND_API_KEY=
 RESEND_FROM_EMAIL=onboarding@resend.dev
 YANDEX_EMAIL=your@yandex.ru
-YANDEX_PASSWORD=your_app_password
-WHATSAPP_API_TOKEN=your_token
-AMOCRM_ACCESS_TOKEN=your_token
+YANDEX_PASSWORD=
+WHATSAPP_API_TOKEN=
+AMOCRM_ACCESS_TOKEN=
 
 # Квиз
 QUIZ_SITE=prostoburo
@@ -265,7 +265,7 @@ D:\DATA\TEST_V0/
 ```bash
 # .env.local
 EMAIL_FROM=your-email@yandex.ru
-EMAIL_PASSWORD=your-app-password
+EMAIL_PASSWORD=
 ADMIN_EMAIL=admin@prostoburo.com
 ```
 
@@ -415,23 +415,23 @@ curl -X POST http://localhost:3000/api/import-yandex-reviews-json \
 # Supabase
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+SUPABASE_SERVICE_ROLE_KEY=
 
 # Email (Yandex)
 EMAIL_FROM=your-email@yandex.ru
-EMAIL_PASSWORD=your-app-password
+EMAIL_PASSWORD=
 ADMIN_EMAIL=admin@prostoburo.com
 
 # Яндекс.Метрика
 NEXT_PUBLIC_YANDEX_METRIKA_ID=45860892
 
 # WhatsApp (whapi.cloud)
-WHATSAPP_API_TOKEN=your_whapi_token
+WHATSAPP_API_TOKEN=
 WHATSAPP_PHONE_NUMBER=your_phone_number
 
 # AmoCRM
 AMOCRM_SUBDOMAIN=your_subdomain
-AMOCRM_ACCESS_TOKEN=your_access_token
+AMOCRM_ACCESS_TOKEN=
 AMOCRM_PIPELINE_ID=your_pipeline_id
 ```
 

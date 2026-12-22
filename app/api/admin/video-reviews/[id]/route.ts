@@ -1,34 +1,18 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from "@supabase/supabase-js"
+import { adminDatabase, unavailable } from "@/lib/server-config"
 
-// Проверяем, подключен ли Supabase
-const hasSupabase = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-let supabase: any = null
-
-if (hasSupabase) {
-  try {
-    const { createClient } = require('@supabase/supabase-js')
-    supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    )
-  } catch (error) {
-    console.warn('Supabase не подключен:', error)
-  }
-}
-
-// PATCH - обновить видеоотзыв
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
-    if (!supabase) {
-      return NextResponse.json({ 
-        error: 'База данных не подключена' 
-      }, { status: 500 })
-    }
-
     const id = params.id
     const body = await request.json()
     
@@ -39,7 +23,7 @@ export async function PATCH(
       .select()
 
     if (error) {
-      console.error('Ошибка обновления видеоотзыва:', error)
+      console.error('Ошибка обновления видеоотзыва:')
       return NextResponse.json({ 
         error: 'Ошибка обновления отзыва' 
       }, { status: 500 })
@@ -57,7 +41,7 @@ export async function PATCH(
     })
 
   } catch (error) {
-    console.error('Ошибка API обновления видеоотзыва:', error)
+    console.error('Ошибка API обновления видеоотзыва:')
     return NextResponse.json({ 
       error: 'Внутренняя ошибка сервера' 
     }, { status: 500 })
@@ -69,13 +53,12 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
   try {
-    if (!supabase) {
-      return NextResponse.json({ 
-        error: 'База данных не подключена' 
-      }, { status: 500 })
-    }
-
     const id = params.id
     
     const { data, error } = await supabase
@@ -85,7 +68,7 @@ export async function DELETE(
       .select()
 
     if (error) {
-      console.error('Ошибка удаления видеоотзыва:', error)
+      console.error('Ошибка удаления видеоотзыва:')
       return NextResponse.json({ 
         error: 'Ошибка удаления отзыва' 
       }, { status: 500 })
@@ -103,7 +86,7 @@ export async function DELETE(
     })
 
   } catch (error) {
-    console.error('Ошибка API удаления видеоотзыва:', error)
+    console.error('Ошибка API удаления видеоотзыва:')
     return NextResponse.json({ 
       error: 'Внутренняя ошибка сервера' 
     }, { status: 500 })

@@ -19,7 +19,7 @@
 
 ### Авторизация
 ```
-Authorization: Bearer K9edm63ZcOVma3QQQZy4vQM7JQOSI1RF
+Authorization: Bearer <WHAPI_TOKEN>
 Content-Type: application/json
 ```
 
@@ -53,7 +53,7 @@ async function sendWhatsAppMessage(phone: string, message: string) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer K9edm63ZcOVma3QQQZy4vQM7JQOSI1RF',
+      'Authorization': 'Bearer <WHAPI_TOKEN>',
     },
     body: JSON.stringify({
       to: cleanPhone,

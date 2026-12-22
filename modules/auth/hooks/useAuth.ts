@@ -31,7 +31,7 @@ export function useAuth() {
           })
         }
       } catch (error) {
-        console.error('Auth check error:', error)
+        console.error('Auth check error:')
         setState({
           user: null,
           isAuthenticated: false,
@@ -74,7 +74,7 @@ export function useAuth() {
       }
       return null
     } catch (error) {
-      console.error('Error fetching profile:', error)
+      console.error('Error fetching profile:')
       return null
     }
   }

@@ -1,14 +1,12 @@
+import { adminDatabase, unavailable } from "@/lib/server-config"
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'path'
 import fs from 'fs'
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-let supabase: any = null
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey)
-}
+const db = adminDatabase()
+const supabase = db ? createClient(db.url, db.key) : null
 
 interface ImportedReview {
   author?: string
@@ -20,9 +18,9 @@ interface ImportedReview {
 }
 
 export async function POST(req: NextRequest) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Supabase не настроен' }, { status: 500 })
-  }
+  const denied = requireAdmin(req)
+  if (denied) return denied
+  if (!supabase) return unavailable()
   const { jsonFile } = await req.json()
   if (!jsonFile) {
     return NextResponse.json({ error: 'Не указано имя файла' }, { status: 400 })
@@ -97,5 +95,4 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ success: true, imported, skipped, errors })
 }
-
 

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import { saveHomepageSectionsConfig } from "@/lib/visibility-store"
 
@@ -6,11 +7,13 @@ export const dynamic = "force-dynamic"
 export const revalidate = 0
 
 export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
   try {
     const sectionsConfig = await request.json()
-    console.log("VISIBILITY API RECEIVED", sectionsConfig)
+    console.log("VISIBILITY API RECEIVED")
     const saved = await saveHomepageSectionsConfig(sectionsConfig)
-    console.log("VISIBILITY SAVED CONFIG", saved)
+    console.log("VISIBILITY SAVED CONFIG")
     
     return NextResponse.json({ 
       success: true, 
@@ -21,11 +24,11 @@ export async function POST(request: NextRequest) {
       savedTo: saved.path,
     })
   } catch (error) {
-    console.error('Error saving visibility config:', error)
+    console.error('Error saving visibility config:')
     return NextResponse.json(
       { 
         success: false, 
-        message: error instanceof Error ? error.message : 'Ошибка сохранения настроек видимости'
+        message: 'Ошибка сохранения настроек видимости'
       },
       { status: 500 }
     )

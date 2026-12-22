@@ -1,3 +1,4 @@
+import { configured } from "./server-config"
 import nodemailer from 'nodemailer'
 
 type EmailAttachment = {
@@ -29,7 +30,7 @@ export async function sendEmail({
   attachments?: EmailAttachment[]
 }): Promise<{ success: boolean; messageId?: string; error?: string }> {
   try {
-    console.log('📧 [EMAIL] Начинаем отправку email...', { to, subject })
+    console.log('📧 [EMAIL] Начинаем отправку email...')
 
     // Проверяем наличие обязательных полей
     if (!to || !subject) {
@@ -38,7 +39,7 @@ export async function sendEmail({
 
     // Приоритет 1: Resend API (работает через HTTP, не требует SMTP)
     const resendApiKey = process.env.RESEND_API_KEY
-    if (resendApiKey) {
+    if (configured(resendApiKey)) {
       console.log('🚀 [EMAIL] Используем Resend API (HTTP)...')
       return await sendViaResend({ to, subject, html, text, attachments, apiKey: resendApiKey })
     }
@@ -46,7 +47,7 @@ export async function sendEmail({
     // Приоритет 2: Yandex SMTP
     const yandexEmail = process.env.YANDEX_EMAIL
     const yandexPassword = process.env.YANDEX_PASSWORD
-    if (yandexEmail && yandexPassword) {
+    if (configured(yandexEmail) && configured(yandexPassword)) {
       console.log('📮 [EMAIL] Используем Yandex SMTP...')
       return await sendViaYandex({ to, subject, html, text, attachments, email: yandexEmail, password: yandexPassword })
     }
@@ -55,16 +56,11 @@ export async function sendEmail({
     throw new Error('Не настроен ни один email провайдер. Добавьте RESEND_API_KEY или YANDEX_EMAIL/YANDEX_PASSWORD')
 
   } catch (error) {
-    console.error('❌ [EMAIL] Ошибка отправки email:', error)
-    
-    let errorMessage = 'Неизвестная ошибка'
-    if (error instanceof Error) {
-      errorMessage = error.message
-    }
+    console.error('❌ [EMAIL] Ошибка отправки email:')
     
     return {
       success: false,
-      error: errorMessage
+      error: "Не удалось отправить письмо"
     }
   }
 }
@@ -124,17 +120,16 @@ async function sendViaResend({
     const data = await response.json()
 
     if (!response.ok) {
-      console.error('❌ [RESEND] Ошибка:', data)
+      console.error('❌ [RESEND] Ошибка:')
       throw new Error(data.message || `HTTP ${response.status}`)
     }
 
-    console.log('✅ [RESEND] Email отправлен:', data)
     return {
       success: true,
       messageId: data.id
     }
   } catch (error) {
-    console.error('❌ [RESEND] Ошибка:', error)
+    console.error('❌ [RESEND] Ошибка:')
     throw error
   }
 }
@@ -167,9 +162,7 @@ async function sendViaYandex({
       user: email,
       pass: password
     },
-    tls: {
-      rejectUnauthorized: false
-    },
+    requireTLS: true,
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000
@@ -192,18 +185,10 @@ async function sendViaYandex({
       : {}),
   }
 
-  console.log('📤 [YANDEX] Отправляем письмо...', {
-    from: mailOptions.from,
-    to: mailOptions.to,
-    subject: mailOptions.subject
-  })
+  console.log('📤 [YANDEX] Отправляем письмо...')
 
   const info = await transporter.sendMail(mailOptions)
 
-  console.log('✅ [YANDEX] Email отправлен:', {
-    messageId: info.messageId,
-    response: info.response
-  })
 
   return {
     success: true,

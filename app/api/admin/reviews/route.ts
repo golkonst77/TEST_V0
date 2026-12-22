@@ -1,30 +1,14 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from "@supabase/supabase-js"
+import { adminDatabase, unavailable } from "@/lib/server-config"
 
-// Next.js автоматически загружает .env файлы
-
-// Проверяем наличие переменных окружения
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-let supabase: any = null
-if (supabaseUrl && supabaseKey) {
-  supabase = createClient(supabaseUrl, supabaseKey)
-}
-
-export async function GET() {
-  // Если Supabase не настроен, возвращаем пустые данные
-  if (!supabase) {
-    return NextResponse.json({
-      reviews: [],
-      stats: {
-        total: 0,
-        published: 0,
-        featured: 0,
-        avgRating: 0
-      }
-    })
-  }
+export async function GET(request: Request) {
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
 
   try {
     const { data: reviews, error } = await supabase
@@ -33,8 +17,8 @@ export async function GET() {
       .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('Error fetching reviews:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Error fetching reviews:')
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     // Calculate stats
@@ -58,15 +42,17 @@ export async function GET() {
       }
     })
   } catch (error) {
-    console.error('Error in admin reviews API:', error)
+    console.error('Error in admin reviews API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
 
   try {
     const { id, updates } = await request.json()
@@ -99,21 +85,23 @@ export async function PATCH(request: NextRequest) {
       .single()
 
     if (error) {
-      console.error('Error updating review:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Error updating review:')
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     return NextResponse.json({ review })
   } catch (error) {
-    console.error('Error in admin reviews PATCH API:', error)
+    console.error('Error in admin reviews PATCH API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database not configured' }, { status: 500 })
-  }
+  const denied = requireAdmin(request)
+  if (denied) return denied
+  const db = adminDatabase()
+  if (!db) return unavailable()
+  const supabase = createClient(db.url, db.key)
 
   try {
     const { id } = await request.json()
@@ -128,13 +116,15 @@ export async function DELETE(request: NextRequest) {
       .eq('id', id)
 
     if (error) {
-      console.error('Error deleting review:', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error('Error deleting review:')
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error in admin reviews DELETE API:', error)
+    console.error('Error in admin reviews DELETE API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
-} 
+}
+
+export const dynamic = "force-dynamic"

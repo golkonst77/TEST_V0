@@ -9,9 +9,6 @@ async function createVideoReviewsTable() {
     const supabaseUrl = process.env.SUPABASE_URL
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-    console.log('URL:', supabaseUrl)
-    console.log('Key:', supabaseKey ? 'Configured' : 'Not configured')
-
     if (!supabaseUrl || !supabaseKey) {
       console.error('Missing environment variables')
       return
@@ -28,12 +25,9 @@ async function createVideoReviewsTable() {
     const { data, error } = await supabase.rpc('exec_sql', { sql: sqlContent })
     
     if (error) {
-      console.error('Error executing SQL:', error)
+      console.error('Error executing SQL:')
       console.log('You may need to execute the SQL manually in Supabase dashboard')
-      console.log('SQL content:')
-      console.log(sqlContent)
-    } else {
-      console.log('Table created successfully:', data)
+
     }
 
     // Проверяем, что таблица создалась
@@ -43,13 +37,11 @@ async function createVideoReviewsTable() {
       .limit(1)
 
     if (testError) {
-      console.error('Error testing table:', testError)
-    } else {
-      console.log('Table test successful:', testData)
+      console.error('Error testing table:')
     }
 
   } catch (error) {
-    console.error('Unhandled error:', error)
+    console.error('Unhandled error:')
   }
 }
 

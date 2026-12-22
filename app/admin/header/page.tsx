@@ -1,5 +1,6 @@
 "use client"
 
+import { adminFetch } from "@/lib/admin-fetch"
 import { AdminLayout } from "@/components/admin-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -104,8 +105,8 @@ export default function HeaderEditor() {
     const fetchConfig = async () => {
       try {
         const [settingsResponse, headerResponse] = await Promise.all([
-          fetch("/api/admin/settings", { cache: "no-store" }),
-          fetch("/api/admin/header-config", { cache: "no-store" }),
+          adminFetch("/api/admin/settings", { cache: "no-store" }),
+          adminFetch("/api/admin/header-config", { cache: "no-store" }),
         ])
         if (settingsResponse.ok) {
           const settings = await settingsResponse.json()
@@ -145,7 +146,7 @@ export default function HeaderEditor() {
           setConfig(headerConfig)
         }
       } catch (error) {
-        console.error("Error fetching settings:", error)
+        console.error("Error fetching settings:")
         setConfig(defaultConfig)
       } finally {
         setLoading(false)
@@ -171,7 +172,7 @@ export default function HeaderEditor() {
         // Остальные поля оставляем как есть
       }
 
-      const response = await fetch("/api/admin/settings", {
+      const response = await adminFetch("/api/admin/settings", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -180,7 +181,7 @@ export default function HeaderEditor() {
       })
 
       if (response.ok) {
-        const menuResponse = await fetch("/api/admin/header-config", {
+        const menuResponse = await adminFetch("/api/admin/header-config", {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -202,7 +203,7 @@ export default function HeaderEditor() {
         toast.error("Не удалось сохранить конфигурацию шапки")
       }
     } catch (error) {
-      console.error("Error saving header configuration:", error)
+      console.error("Error saving header configuration:")
       toast.error("Не удалось сохранить конфигурацию шапки")
     } finally {
       setSaving(false)
@@ -266,14 +267,14 @@ export default function HeaderEditor() {
 
     try {
       console.log("HeaderEditor: Uploading logo file:", file.name)
-      const response = await fetch('/api/admin/upload', {
+      const response = await adminFetch('/api/admin/upload', {
         method: 'POST',
         body: formData,
       })
 
       if (response.ok) {
         const data = await response.json()
-        console.log("HeaderEditor: Upload result:", data)
+        console.log("HeaderEditor: Upload result:")
         updateConfig("logo.imageUrl", data.url)
         toast.success("Логотип загружен!")
         
@@ -287,7 +288,7 @@ export default function HeaderEditor() {
         toast.error(errorData.error || "Ошибка при загрузке логотипа")
       }
     } catch (error) {
-      console.error('HeaderEditor: Upload exception:', error)
+      console.error('HeaderEditor: Upload exception:')
       toast.error("Ошибка при загрузке логотипа")
     } finally {
       setUploadingLogo(false)

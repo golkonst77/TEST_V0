@@ -9,7 +9,7 @@
 # Supabase Configuration
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key_here
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
+SUPABASE_SERVICE_ROLE_KEY=
 ```
 
 **Где найти эти значения:**
@@ -25,11 +25,11 @@ SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
 
 ```bash
 # Newsletter Configuration
-SENDSAY_API_KEY=your_sendsay_api_key_here
+SENDSAY_API_KEY=
 SENDSAY_LOGIN=your_sendsay_login_here
 
 # Yandex Maps API
-YANDEX_MAPS_API_KEY=your_yandex_maps_api_key_here
+YANDEX_MAPS_API_KEY=
 
 # Other Configuration
 NEXT_PUBLIC_SITE_URL=http://localhost:3000

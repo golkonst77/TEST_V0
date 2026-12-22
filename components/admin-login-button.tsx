@@ -36,7 +36,7 @@ export function AdminLoginButton() {
         setIsAuthenticated(false)
       }
     } catch (error) {
-      console.error("Auth check error:", error)
+      console.error("Auth check error:")
       localStorage.removeItem("admin_token")
       setIsAuthenticated(false)
     } finally {

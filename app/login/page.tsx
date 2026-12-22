@@ -1,14 +1,17 @@
 "use client";
 import { useState } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { publicSupabase } from "@/lib/public-supabase";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Mail, Lock, Loader2, LogIn } from "lucide-react";
 
-const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-
 export default function LoginPage() {
+  if (!publicSupabase) return <p>Личный кабинет временно недоступен</p>
+  return <AccountForm supabase={publicSupabase} />
+}
+
+function AccountForm({ supabase }: { supabase: NonNullable<typeof publicSupabase> }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");

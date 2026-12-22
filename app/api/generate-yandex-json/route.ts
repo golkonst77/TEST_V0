@@ -1,9 +1,12 @@
+import { requireAdmin } from "@/lib/auth"
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'path'
 import fs from 'fs'
 import { spawn } from 'child_process'
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdmin(req)
+  if (denied) return denied
   try {
     const { htmlFile, outputFile } = await req.json()
     if (!htmlFile) {
@@ -52,5 +55,4 @@ function safeTail(text: string, max = 2000) {
   if (!text) return ''
   return text.length > max ? text.slice(-max) : text
 }
-
 
