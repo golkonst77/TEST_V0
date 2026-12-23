@@ -2,74 +2,42 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { adminFetch } from "@/lib/admin-fetch"
 
 interface User {
   username: string
   role: string
 }
 
-export function useAdminAuth() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+export function useAdminAuth(destination = "/admin/login") {
   const [isLoading, setIsLoading] = useState(true)
   const [user, setUser] = useState<User | null>(null)
+  const isAuthenticated = !!user
   const router = useRouter()
 
   const checkAuth = async () => {
     try {
-      const token = localStorage.getItem("admin_token")
-
-      if (!token) {
-        setIsAuthenticated(false)
-        setIsLoading(false)
-        return
-      }
-
-      const response = await fetch("/api/admin/auth/verify", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ token }),
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.valid) {
-          setIsAuthenticated(true)
-          setUser(data.user)
-        } else {
-          localStorage.removeItem("admin_token")
-          setIsAuthenticated(false)
-        }
-      } else {
-        localStorage.removeItem("admin_token")
-        setIsAuthenticated(false)
-      }
-    } catch (error) {
-      console.error("Auth check error:")
-      // При ошибке сети не удаляем токен, просто считаем не авторизованным
-      setIsAuthenticated(false)
+      const response = await adminFetch("/api/admin/auth/verify", { method: "POST" })
+      const data = response.ok ? await response.json() : null
+      setUser(data?.valid ? data.user : null)
+    } catch {
+      setUser(null)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const logout = () => {
-    localStorage.removeItem("admin_token")
-    setIsAuthenticated(false)
-    setUser(null)
-    router.push("/admin/login")
+  const logout = async () => {
+    try {
+      const response = await adminFetch("/api/admin/auth/logout", { method: "POST" })
+      if (response.status !== 204) throw new Error()
+      window.location.replace(destination)
+    } catch {
+      window.alert("Не удалось подтвердить выход. Повторите попытку.")
+    }
   }
 
-  useEffect(() => {
-    try {
-      checkAuth()
-    } catch (error) {
-      console.error("Error in checkAuth effect:")
-      setIsLoading(false)
-      setIsAuthenticated(false)
-    }
-  }, [])
+  useEffect(() => { void checkAuth() }, [])
 
   // Перенаправление на страницу входа, если не авторизован
   useEffect(() => {

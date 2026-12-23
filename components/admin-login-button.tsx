@@ -1,58 +1,14 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
+import { useAdminAuth } from "@/hooks/use-admin-auth"
 import { Button } from "@/components/ui/button"
 import { LogOut, Shield, Crown } from "lucide-react"
 import Link from "next/link"
 
 export function AdminLoginButton() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const { isAuthenticated, isLoading, logout: handleLogout } = useAdminAuth("/")
   const [isHovered, setIsHovered] = useState(false)
-
-  const checkAuth = async () => {
-    const token = localStorage.getItem("admin_token")
-
-    if (!token) {
-      setIsAuthenticated(false)
-      setIsLoading(false)
-      return
-    }
-
-    try {
-      const response = await fetch("/api/admin/auth/verify", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ token }),
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        setIsAuthenticated(data.valid)
-      } else {
-        localStorage.removeItem("admin_token")
-        setIsAuthenticated(false)
-      }
-    } catch (error) {
-      console.error("Auth check error:")
-      localStorage.removeItem("admin_token")
-      setIsAuthenticated(false)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleLogout = () => {
-    localStorage.removeItem("admin_token")
-    setIsAuthenticated(false)
-    window.location.href = "/"
-  }
-
-  useEffect(() => {
-    checkAuth()
-  }, [])
 
   if (isLoading) {
     return (

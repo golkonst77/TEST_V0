@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { adminFetch } from "@/lib/admin-fetch"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -16,13 +17,18 @@ export function HiddenAdminAccess() {
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [loginError, setLoginError] = useState("")
 
+  useEffect(() => {
+    // Mounted by RootLayout, including public pages. Storage may be disabled.
+    try { localStorage.removeItem("admin_token") } catch {}
+  }, [])
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoggingIn(true)
     setLoginError("")
 
     try {
-      const response = await fetch("/api/admin/auth/login", {
+      const response = await adminFetch("/api/admin/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: login, password }),
@@ -30,8 +36,7 @@ export function HiddenAdminAccess() {
 
       if (response.ok) {
         const data = await response.json()
-        if (data.success && data.token) {
-          localStorage.setItem("admin_token", data.token)
+        if (data.success) {
           setLogin("")
           setPassword("")
           setShowDialog(false)

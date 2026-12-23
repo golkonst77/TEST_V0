@@ -61,6 +61,7 @@ temp/
 cache/
 
 # sensitive data
+.admin-auth/
 .env.local
 .env.production
 .env.development

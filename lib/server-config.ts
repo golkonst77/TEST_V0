@@ -8,11 +8,23 @@ export function strongSecret(value: string | undefined, minLength = 32): value i
   return configured(value) && value.length >= minLength && new Set(value).size >= 6
 }
 
+// Edge-safe readiness check. Only Node handlers open the database.
 export function adminConfig() {
-  const password = process.env.ADMIN_PASSWORD
-  const secret = process.env.JWT_SECRET
-  if (!strongSecret(password, 12) || !strongSecret(secret) || password === secret) return null
-  return { password, secret }
+  const origin = process.env.ADMIN_ORIGIN
+  const username = process.env.ADMIN_USERNAME ?? "admin"
+  if (!configured(origin) || !configured(username) || !configured(process.env.CMS_STORAGE_DIR)
+    || !/^scrypt:16384:8:1:[a-f0-9]{32}:[a-f0-9]{64}$/.test(process.env.ADMIN_PASSWORD_HASH ?? "")) return null
+  try {
+    const url = new URL(origin)
+    if (url.origin !== origin) return null
+    const secure = url.protocol === "https:"
+    const local = process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+    if (!secure && !(local && url.protocol === "http:")) return null
+    if (!local && process.env.ADMIN_TRUST_PROXY !== "1") return null
+    return { origin, secure, local }
+  } catch {
+    return null
+  }
 }
 
 export function unavailable() {

@@ -4,6 +4,7 @@ import type React from "react"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { adminFetch } from "@/lib/admin-fetch"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -25,7 +26,7 @@ export default function AdminLoginPage() {
     setError("")
 
     try {
-      const response = await fetch("/api/admin/auth/login", {
+      const response = await adminFetch("/api/admin/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -34,8 +35,6 @@ export default function AdminLoginPage() {
       })
 
       if (response.ok) {
-        const data = await response.json()
-        localStorage.setItem("admin_token", data.token)
         router.push("/admin")
       } else {
         const errorData = await response.json()
