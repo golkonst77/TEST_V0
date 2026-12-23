@@ -1,5 +1,6 @@
+import { validImport, invalidReview } from "@/lib/review-fields"
 import { adminDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { spawn } from 'child_process'
 import path from 'path'
@@ -10,10 +11,12 @@ const db = adminDatabase()
 const supabase = db ? createClient(db.url, db.key) : null
 
 export async function POST(req: NextRequest) {
-  const denied = requireAdmin(req)
+  const denied = requirePermission(req, "reviews.import")
   if (denied) return denied
   if (!supabase) return unavailable()
-  const { htmlFile } = await req.json()
+  const body = await req.json().catch(() => null)
+  if (!validImport(body, ["htmlFile"])) return invalidReview()
+  const { htmlFile } = body
   if (!htmlFile) {
     return NextResponse.json({ error: 'Не указано имя файла' }, { status: 400 })
   }

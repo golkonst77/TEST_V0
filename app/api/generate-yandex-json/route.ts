@@ -1,14 +1,17 @@
-import { requireAdmin } from "@/lib/auth"
+import { validImport, invalidReview } from "@/lib/review-fields"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'path'
 import fs from 'fs'
 import { spawn } from 'child_process'
 
 export async function POST(req: NextRequest) {
-  const denied = requireAdmin(req)
+  const denied = requirePermission(req, "reviews.import")
   if (denied) return denied
   try {
-    const { htmlFile, outputFile } = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!validImport(body, ["htmlFile", "outputFile"])) return invalidReview()
+    const { htmlFile, outputFile } = body
     if (!htmlFile) {
       return NextResponse.json({ success: false, message: 'Не указан htmlFile' }, { status: 400 })
     }

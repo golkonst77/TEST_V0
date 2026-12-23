@@ -1,3 +1,4 @@
+import { fromPublicFeed, publicReview } from "@/lib/review-fields"
 import { NextRequest } from "next/server"
 import { spawn } from "child_process"
 import path from "path"
@@ -25,15 +26,12 @@ export async function GET(req: NextRequest) {
     })
     
     let stdoutBuffers: Buffer[] = []
-    let stderrBuffers: Buffer[] = []
     
     pythonProcess.stdout.on('data', (data) => {
       stdoutBuffers.push(Buffer.isBuffer(data) ? data : Buffer.from(data))
     })
     
-    pythonProcess.stderr.on('data', (data) => {
-      stderrBuffers.push(Buffer.isBuffer(data) ? data : Buffer.from(data))
-    })
+    pythonProcess.stderr.resume()
     
     // Ждем завершения
     return new Promise((resolve) => {
@@ -41,7 +39,6 @@ export async function GET(req: NextRequest) {
         const stdoutBuffer = Buffer.concat(stdoutBuffers)
         // Принудительно декодируем как UTF-8
         const stdout = stdoutBuffer.toString('utf8')
-        const stderr = Buffer.concat(stderrBuffers).toString('utf8')
 
         // Логируем сырые данные
         console.log('🐍 [RAW BUFFER]')
@@ -52,9 +49,7 @@ export async function GET(req: NextRequest) {
           resolve(Response.json({
             reviews: [],
             source: "yandex-maps-python",
-            error: stderr || "Python script failed",
-            debug_stdout: stdout,
-            debug_stderr: stderr,
+            error: "Python script failed",
             totalPages: 0
           }, {
             headers: {
@@ -85,11 +80,18 @@ export async function GET(req: NextRequest) {
           const result = JSON.parse(jsonMatch[0])
 
           if (result.success) {
+            const reviews = (Array.isArray(result.reviews) ? result.reviews : [])
+              .filter(fromPublicFeed).map((row: Record<string, unknown>) => publicReview({
+                ...row, name: row.author || row.name, created_at: row.date, source: "yandex-maps",
+              }))
             resolve(Response.json({
-              reviews: result.reviews || [],
-              source: result.source || "yandex-maps-python",
-              company_info: result.company_info,
-              totalPages: Math.ceil((result.total_reviews || 0) / 10)
+              reviews,
+              source: "yandex-maps-python",
+              company_info: {
+                name: typeof result.company_info?.name === "string" ? result.company_info.name : undefined,
+                rating: Number(result.company_info?.rating) || 5,
+              },
+              totalPages: Math.ceil(reviews.length / 10)
             }, {
               headers: {
                 'Content-Type': 'application/json; charset=utf-8'
@@ -99,8 +101,8 @@ export async function GET(req: NextRequest) {
             console.error("[app/api/yandex-reviews] Operation failed")
             resolve(Response.json({
               reviews: [],
-              source: result.source || "yandex-maps-python",
-              error: result.error,
+              source: "yandex-maps-python",
+              error: "Operation failed",
               totalPages: 0
             }, {
               headers: {
@@ -131,7 +133,7 @@ export async function GET(req: NextRequest) {
     return Response.json({
       reviews: [],
       source: "yandex-maps-python",
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: "Operation failed",
       totalPages: 0
     }, {
       headers: {

@@ -24,7 +24,8 @@ export async function GET(
     const rawName = params.path.join("/")
     const fileName = sanitizeUploadFileName(rawName)
 
-    if (!fileName || rawName.includes("..")) {
+    if (!fileName || rawName !== fileName || rawName.startsWith(".") || rawName.includes("..") ||
+        !Object.hasOwn(MIME_TYPES, extname(fileName).toLowerCase())) {
       return new NextResponse("Not found", { status: 404 })
     }
 
@@ -38,7 +39,8 @@ export async function GET(
 
     return new NextResponse(buffer, {
       headers: {
-        "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+        "Content-Type": MIME_TYPES[ext],
+        "X-Content-Type-Options": "nosniff",
         "Cache-Control": "public, max-age=86400",
       },
     })

@@ -1,4 +1,5 @@
-import { requireAdmin } from "@/lib/auth"
+import { fromPublicFeed, publicReview, validImport, invalidReview } from "@/lib/review-fields"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'path'
 import fs from 'fs'
@@ -54,7 +55,7 @@ function loadLocalReviews() {
     if (fs.existsSync(jsonPath)) {
       const content = fs.readFileSync(jsonPath, 'utf-8')
       const data = JSON.parse(content)
-      localReviews = data.reviews || []
+      localReviews = Array.isArray(data.reviews) ? data.reviews.filter(fromPublicFeed) : []
 
     }
   } catch (error) {
@@ -85,10 +86,7 @@ export async function GET(req: NextRequest) {
     text: review.text || '',
     source: review.source || 'yandex-maps',
     created_at: parseRussianDate(review.date),
-    published_at: parseRussianDate(review.date),
-    author: review.author,
-    date: review.date
-  }))
+  })).map(publicReview)
 
   return NextResponse.json(
     {
@@ -109,10 +107,11 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = requireAdmin(req)
+  const denied = requirePermission(req, "reviews.import")
   if (denied) return denied
   try {
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
+    if (!validImport(body, ["jsonFile"])) return invalidReview()
     const { jsonFile } = body
 
     if (!jsonFile) {
@@ -126,7 +125,7 @@ export async function POST(req: NextRequest) {
 
     const content = fs.readFileSync(jsonPath, 'utf-8')
     const data = JSON.parse(content)
-    localReviews = data.reviews || []
+    localReviews = Array.isArray(data.reviews) ? data.reviews.filter(fromPublicFeed) : []
 
     return NextResponse.json({ 
       success: true, 
@@ -134,7 +133,7 @@ export async function POST(req: NextRequest) {
       count: localReviews.length
     })
   } catch (error: any) {
-    return NextResponse.json({ error: String(error) }, { status: 500 })
+    return NextResponse.json({ error: "Operation failed" }, { status: 500 })
   }
 }
 

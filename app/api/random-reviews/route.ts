@@ -1,3 +1,4 @@
+import { publicColumns, publicReview, published } from "@/lib/review-fields"
 import { adminDatabase } from "@/lib/server-config"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
@@ -17,14 +18,14 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await supabase
     .from('reviews')
-    .select('id, name, company, rating, text, source, created_at, published_at')
+    .select(publicColumns)
     .eq('is_published', true)
 
   if (error) {
-    return NextResponse.json({ error: String(error) }, { status: 500 })
+    return NextResponse.json({ error: "Operation failed" }, { status: 500 })
   }
 
-  const all = data || []
+  const all = (data || []).filter(published)
   const total = all.length
   const averageRating =
     total > 0
@@ -41,7 +42,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       success: true,
-      reviews: selected,
+      reviews: selected.map(publicReview),
       total,
       average_rating: Number(averageRating.toFixed(1)),
     },

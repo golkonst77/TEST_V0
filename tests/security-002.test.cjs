@@ -61,7 +61,10 @@ function sandbox(env = {}) {
       if (["node:sqlite", "node:fs", "node:path", "node:net"].includes(name)) return require(name)
       if (name === "./admin-password.cjs") return require("../lib/admin-password.cjs")
       if (name === "./admin-session-store" || name === "./admin-csrf") return load("lib/" + name.slice(2) + ".ts")
-      if (name === "@/lib/auth") return load("lib/auth.ts")
+      if (name === "@/lib/pricing-data") return load("lib/pricing-data.ts")
+      if (name === "@/lib/permissions" || name === "@/lib/review-fields") return load(name.slice(2) + ".ts")
+      if (name === "./access-policy") return load("lib/access-policy.ts")
+      if (name === "./auth" || name === "@/lib/auth") return load("lib/auth.ts")
       if (name.endsWith("/server-config")) return load("lib/server-config.ts")
       return mocks[name] ?? {}
     }
@@ -91,7 +94,7 @@ async function loginCookie(route, extra = {}) {
   return value.split(";")[0]
 }
 
-test("all 76 protected handlers fail closed before processing input, except public pricing GET", async () => {
+test("all 77 protected handlers fail closed before processing input, except public pricing GET", async () => {
   const dir = path.join(root, "app/api")
   const disabled = sandbox()
   const enabled = sandbox(credentials())
@@ -102,7 +105,7 @@ test("all 76 protected handlers fail closed before processing input, except publ
   for (const file of fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith("route.ts"))) {
     const name = path.dirname(file).replaceAll("\\", "/")
     const source = fs.readFileSync(path.join(dir, file), "utf8")
-    if (!name.startsWith("admin/") && !source.includes("requireAdmin(")) continue
+    if (!name.startsWith("admin/") && !/require(Admin|Permission)\(/.test(source)) continue
     for (const [method, handle] of Object.entries(disabled.route(name))) {
       if (typeof handle !== "function" || publicMethods.has(method + " " + name)) continue
       const invoke = async (fn, req, expected) => {
@@ -124,7 +127,7 @@ test("all 76 protected handlers fail closed before processing input, except publ
       count++
     }
   }
-  assert.equal(count, 76)
+  assert.equal(count, 77)
 })
 
 test("missing, blank, weak, identical, placeholder and legacy credentials disable auth", async () => {
@@ -186,7 +189,10 @@ test("privileged integrations reject absent settings and do not substitute a pub
   for (const name of ["admin/checklists", "admin/reviews", "admin/video-reviews", "send-email",
     "send-whatsapp-document", "newsletter/campaigns", "admin/notify-quiz-completion"]) {
     const api = route(name)
-    assert.equal((await (api.GET || api.POST)(request({}, token))).status, 503, name)
+    const response = api.GET
+      ? await api.GET(new Request(origin + "/api/" + name, { headers: { cookie: token } }))
+      : await api.POST(request({}, token))
+    assert.equal(response.status, 503, name)
   }
   env.SUPABASE_SERVICE_ROLE_KEY = env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   assert.equal((await route("admin/checklists").GET(request({}, token))).status, 503)

@@ -1,10 +1,11 @@
-import { requireAdmin } from "@/lib/auth"
+import { adminVideoColumns, adminVideo, validReview, invalidReview } from "@/lib/review-fields"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from "@supabase/supabase-js"
 import { adminDatabase, unavailable } from "@/lib/server-config"
 
 export async function GET(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.read")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   try {
     const { data, error } = await supabase
       .from('video_reviews')
-      .select('*')
+      .select(adminVideoColumns)
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -24,9 +25,9 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json({ 
-      reviews: data || [],
-      success: true 
-    })
+      reviews: (data || []).map(adminVideo),
+      success: true
+    }, { headers: { "Cache-Control": "private, no-store" } })
 
   } catch (error) {
     console.error('Ошибка API видеоотзывов:')
@@ -39,13 +40,14 @@ export async function GET(request: NextRequest) {
 
 // POST - создать новый видеоотзыв
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.write")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
   const supabase = createClient(db.url, db.key)
   try {
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!validReview(body, "video")) return invalidReview()
     const { name, company, rating, text, video_url } = body
 
     if (!name || !text || !video_url) {
@@ -67,7 +69,7 @@ export async function POST(request: NextRequest) {
           created_at: new Date().toISOString()
         }
       ])
-      .select()
+      .select(adminVideoColumns)
 
     if (error) {
       console.error('Ошибка создания видеоотзыва:')
@@ -78,7 +80,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ 
       success: true, 
-      review: data[0] 
+      review: adminVideo(data[0])
     })
 
   } catch (error) {

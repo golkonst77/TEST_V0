@@ -1,10 +1,11 @@
-import { requireAdmin } from "@/lib/auth"
+import { adminColumns, adminReview, validReview, invalidReview } from "@/lib/review-fields"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from "@supabase/supabase-js"
 import { adminDatabase, unavailable } from "@/lib/server-config"
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.read")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   try {
     const { data: reviews, error } = await supabase
       .from('reviews')
-      .select('*')
+      .select(adminColumns)
       .order('created_at', { ascending: false })
 
     if (error) {
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
       Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length) * 10) / 10 : 0
 
     return NextResponse.json({
-      reviews,
+      reviews: reviews.map(adminReview),
       stats: {
         total,
         published,
@@ -38,6 +39,7 @@ export async function GET(request: Request) {
       }
     }, {
       headers: {
+        'Cache-Control': 'private, no-store',
         'Content-Type': 'application/json; charset=utf-8'
       }
     })
@@ -48,16 +50,19 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.moderate")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
   const supabase = createClient(db.url, db.key)
 
   try {
-    const { id, updates } = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!body || Object.keys(body).some(k => !["id", "updates"].includes(k)) ||
+        !validReview(body.updates, "moderation")) return invalidReview()
+    const { id, updates } = body
 
-    if (!id) {
+    if (!id || !["string", "number"].includes(typeof id)) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 })
     }
 
@@ -81,7 +86,7 @@ export async function PATCH(request: NextRequest) {
       .from('reviews')
       .update(updates)
       .eq('id', id)
-      .select()
+      .select(adminColumns)
       .single()
 
     if (error) {
@@ -89,7 +94,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
-    return NextResponse.json({ review })
+    return NextResponse.json({ review: adminReview(review) })
   } catch (error) {
     console.error('Error in admin reviews PATCH API:')
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
@@ -97,16 +102,18 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.delete")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
   const supabase = createClient(db.url, db.key)
 
   try {
-    const { id } = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!body || Object.keys(body).length !== 1) return invalidReview()
+    const { id } = body
 
-    if (!id) {
+    if (!id || !["string", "number"].includes(typeof id)) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 })
     }
 

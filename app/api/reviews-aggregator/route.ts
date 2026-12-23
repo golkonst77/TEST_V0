@@ -1,3 +1,4 @@
+import { publicColumns, publicReview, published } from "@/lib/review-fields"
 import { adminDatabase } from "@/lib/server-config"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
@@ -10,16 +11,17 @@ const supabase = db ? createClient(db.url, db.key) : null
 export async function GET(request: NextRequest) {
   try {
     if (!supabase) throw new Error('Supabase not configured')
-    const { data: reviews, error } = await supabase
+    const { data, error } = await supabase
       .from('reviews')
-      .select('*')
+      .select(publicColumns)
       .eq('is_published', true)
       .order('created_at', { ascending: false })
       .limit(50)
     if (error) throw error
+    const reviews = (data || []).filter(published)
     return NextResponse.json({
       success: true,
-      reviews: reviews || [],
+      reviews: reviews.map(publicReview),
       total: (reviews || []).length,
       summary: {
         totalReviews: (reviews || []).length,
@@ -69,7 +71,7 @@ export async function GET(request: NextRequest) {
     ]
     return NextResponse.json({
       success: false,
-      reviews: demoReviews,
+      reviews: demoReviews.map(publicReview),
       total: demoReviews.length,
       summary: {
         totalReviews: demoReviews.length,
@@ -82,7 +84,7 @@ export async function GET(request: NextRequest) {
           count: demoReviews.length
         }
       ],
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: "Operation failed"
     }, { status: 200 })
   }
 } 

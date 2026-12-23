@@ -39,7 +39,7 @@ export default function AdminPricingPage() {
 
   const fetchPricingData = async () => {
     try {
-      const response = await adminFetch("/api/admin/pricing", { cache: "no-store" })
+      const response = await adminFetch("/api/admin/pricing/manage", { cache: "no-store" })
       const pricingData = await response.json()
       setPlans(pricingData.plans || [])
     } catch (error) {

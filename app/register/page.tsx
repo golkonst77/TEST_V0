@@ -1,4 +1,5 @@
 "use client";
+import { profileRequest } from "@/lib/profile-client"
 import { useState, useRef } from "react";
 import { publicSupabase } from "@/lib/public-supabase";
 import { ReCAPTCHAComponent } from "@/components/recaptcha";
@@ -53,16 +54,10 @@ function AccountForm({ supabase }: { supabase: NonNullable<typeof publicSupabase
       const { error, data } = await supabase.auth.signUp({ email, password });
       if (error) return setMsg(error.message);
       
-      // автологин
-      await supabase.auth.signInWithPassword({ email, password });
-      
-      // запись профиля
-      const form = new FormData();
-      form.append("email", email);
-      form.append("name", name);
-      form.append("phone", phone);
-      form.append("question", question);
-      await fetch("/api/user/profile", { method: "POST", body: form });
+      const session = data.session ?? (await supabase.auth.signInWithPassword({ email, password })).data.session
+      if (!session) return setMsg("Подтвердите email и заполните профиль после входа в кабинет.")
+      const response = await profileRequest(session.access_token, { name, phone, question })
+      if (!response.ok) return setMsg("Аккаунт создан. Заполните профиль в личном кабинете.")
       setMsg("Регистрация успешна!");
       window.location.href = "/lk";
     } catch (error) {

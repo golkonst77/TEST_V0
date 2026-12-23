@@ -21,7 +21,8 @@ export async function GET(request: NextRequest, { params }: { params: { filename
   const filename = getSafeFilename(params.filename)
   const filePath = join(process.cwd(), "public", "videos", filename)
 
-  if (!existsSync(filePath)) {
+  if (filename !== params.filename || filename.startsWith(".") ||
+      !Object.hasOwn(MIME_BY_EXT, extname(filename).toLowerCase()) || !existsSync(filePath)) {
     return NextResponse.json({ error: "File not found" }, { status: 404 })
   }
 
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest, { params }: { params: { filename
   const totalSize = stat.size
   const range = request.headers.get("range")
   const ext = extname(filename).toLowerCase()
-  const contentType = MIME_BY_EXT[ext] || "application/octet-stream"
+  const contentType = MIME_BY_EXT[ext]
 
   // Support byte ranges for video seeking
   if (range) {

@@ -5,6 +5,7 @@ export const adminGrants = Object.freeze({
   "cms.publish": "write",
   "settings.read": "read",
   "settings.write": "write",
+  "pricing.read": "read",
   "pricing.write": "write",
   "calculator.read": "read",
   "calculator.write": "write",

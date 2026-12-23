@@ -1,13 +1,26 @@
 import { NextResponse } from "next/server"
-import { getSettings } from "@/lib/settings-store"
+import { getSettings, type SiteSettings } from "@/lib/settings-store"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
+function publicSettings(settings: SiteSettings) {
+  const { siteName, siteDescription, phone, email, address, telegram, vk, maintenanceMode,
+    analyticsEnabled, quiz_mode, quiz_url, working_hours, logoType, logoImageUrl, logoText, logoShow } = settings
+  const { monday_friday, saturday, sunday } = working_hours ?? {}
+  return {
+    siteName, siteDescription, phone, email, address, telegram, vk, maintenanceMode,
+    analyticsEnabled, quiz_mode, quiz_url, working_hours: { monday_friday, saturday, sunday },
+    logoType, logoImageUrl, logoText, logoShow,
+    header: { logo: { show: logoShow ?? true, type: logoType || "text",
+      imageUrl: logoImageUrl || "", text: logoText || siteName || "ПростоБюро" } },
+  }
+}
+
 export async function GET() {
   try {
     const settings = await getSettings()
-    return NextResponse.json(settings, {
+    return NextResponse.json(publicSettings(settings), {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
         Pragma: "no-cache",
@@ -18,7 +31,7 @@ export async function GET() {
     console.error("Error fetching public settings:")
     
     // Возвращаем локальные настройки вместо ошибки 500
-    const fallbackSettings = {
+    const fallbackSettings: SiteSettings = {
       siteName: "Просто Бюро",
       siteDescription: "Бухгалтерские услуги",
       phone: "+7 953 330-17-77",
@@ -39,17 +52,9 @@ export async function GET() {
       logoImageUrl: "",
       logoText: "ПростоБюро",
       logoShow: true,
-      header: {
-        logo: {
-          show: true,
-          type: "text",
-          imageUrl: "",
-          text: "ПростоБюро"
-        }
-      }
     }
     
-    return NextResponse.json(fallbackSettings, {
+    return NextResponse.json(publicSettings(fallbackSettings), {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
         Pragma: "no-cache",

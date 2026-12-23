@@ -20,11 +20,11 @@ export async function POST(request: Request) {
     // Получаем активный чек-лист (только один может быть активным)
     const { data: checklist, error } = await supabase
       .from("checklists")
-      .select("*")
+      .select("name,file_url,is_active")
       .eq("is_active", true)
       .single()
 
-    if (error) {
+    if (error || checklist?.is_active !== true) {
       console.error("Ошибка получения активного чек-листа:")
       return NextResponse.json(
         { error: "Активный чек-лист не найден" },
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     // Возвращаем чек-лист с полным URL файла
     return NextResponse.json({ 
       checklist: {
-        ...checklist,
+        name: checklist.name,
         file_url: publicUrl
       }
     })

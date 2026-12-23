@@ -1,4 +1,5 @@
 "use client";
+import { profileRequest } from "@/lib/profile-client"
 import { useState, useRef, useEffect } from "react";
 import { publicSupabase } from "@/lib/public-supabase";
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card";
@@ -30,54 +31,65 @@ function AccountForm({ supabase }: { supabase: NonNullable<typeof publicSupabase
   const fileRef = useRef<HTMLInputElement>(null);
   const [imgErrors, setImgErrors] = useState<{[url: string]: boolean}>({});
 
+  const account = useRef<string | null>(null)
+
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (!data.user) {
-        window.location.href = "/login";
-      } else {
-        setEmail(data.user.email || "");
-        const res = await fetch(`/api/user/profile?email=${encodeURIComponent(data.user.email || "")}`);
-        if (res.ok) {
-          const { data: profile } = await res.json();
-          if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
-          if (profile.files) setFiles(profile.files);
-        }
-        setLoading(false);
+    let active = true
+    const load = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        window.location.href = "/login"
+        return
       }
-    });
-  }, []);
+      if (!active) return
+      account.current = session.user.id
+      const res = await profileRequest(session.access_token)
+      if (!res.ok) throw new Error()
+      const profile = await res.json()
+      if (!active) return
+      setEmail(profile?.email ?? session.user.email ?? "")
+      setName(profile?.name ?? "")
+      setPhone(profile?.phone ?? "")
+      setQuestion(profile?.question ?? "")
+      setAvatarUrl(profile?.avatar_url ?? null)
+      setFiles(profile?.files ?? [])
+    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      if (account.current && session?.user.id !== account.current) {
+        active = false
+        account.current = null
+        setLoading(true)
+        window.location.replace(session ? "/lk" : "/login")
+      }
+    })
+    load().catch(() => {
+      if (active) {
+        account.current = null
+        setError("Не удалось загрузить профиль. Войдите заново.")
+      }
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false; subscription.unsubscribe() }
+  }, [supabase])
 
   const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMsg("");
-    setError("");
-    setSaving(true);
-    const form = new FormData();
-    form.append("email", email);
-    form.append("name", name);
-    form.append("phone", phone);
-    form.append("question", question);
-    if (fileRef.current?.files) {
-      for (const file of fileRef.current.files) {
-        form.append("files", file);
-      }
+    e.preventDefault()
+    setMsg("")
+    setError("")
+    setSaving(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session || session.user.id !== account.current) throw new Error()
+      const res = await profileRequest(session.access_token, { name, phone, question })
+      if (!res.ok) throw new Error()
+      setMsg(fileRef.current?.files?.length
+        ? "Профиль сохранён. Выбранные файлы доступны только для предпросмотра."
+        : "Сохранено!")
+    } catch {
+      setError("Не удалось сохранить профиль. Проверьте вход в кабинет.")
+    } finally {
+      setSaving(false)
     }
-    const res = await fetch("/api/user/profile", {
-      method: "POST",
-      body: form,
-    });
-    setSaving(false);
-    if (res.ok) {
-      setMsg("Сохранено!");
-      const profileRes = await fetch(`/api/user/profile?email=${encodeURIComponent(email)}`);
-      if (profileRes.ok) {
-        const { data: profile } = await profileRes.json();
-        if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
-        if (profile.files) setFiles(profile.files);
-      }
-    }
-    else setError("Ошибка: " + (await res.text()));
-  };
+  }
 
   const logout = async () => {
     await supabase.auth.signOut();
@@ -120,7 +132,7 @@ function AccountForm({ supabase }: { supabase: NonNullable<typeof publicSupabase
             </Button>
           </CardHeader>
           <CardContent className="pt-2">
-            <form onSubmit={save} encType="multipart/form-data" className="space-y-4">
+            <form onSubmit={save} className="space-y-4">
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
@@ -163,14 +175,16 @@ function AccountForm({ supabase }: { supabase: NonNullable<typeof publicSupabase
               </div>
               <div>
                 <Input
+                  aria-label="Предпросмотр изображения без загрузки"
                   type="file"
                   multiple
                   ref={fileRef}
                   className="file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-100 file:text-blue-700"
                   onChange={handleFileChange}
                 />
+                <p className="text-xs text-gray-500">Предпросмотр изображения без загрузки на сервер</p>
               </div>
-              <Button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold" disabled={saving}>
+              <Button type="submit" className="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold" disabled={saving || !account.current}>
                 {saving ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : null} Сохранить
               </Button>
               {msg && <div className="text-green-600 text-xs text-center mt-2">{msg}</div>}

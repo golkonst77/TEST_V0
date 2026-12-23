@@ -1,5 +1,6 @@
+import { fromPublicFeed, validImport, invalidReview } from "@/lib/review-fields"
 import { adminDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import path from 'path'
 import fs from 'fs'
@@ -18,10 +19,12 @@ interface ImportedReview {
 }
 
 export async function POST(req: NextRequest) {
-  const denied = requireAdmin(req)
+  const denied = requirePermission(req, "reviews.import")
   if (denied) return denied
   if (!supabase) return unavailable()
-  const { jsonFile } = await req.json()
+  const body = await req.json().catch(() => null)
+  if (!validImport(body, ["jsonFile"])) return invalidReview()
+  const { jsonFile } = body
   if (!jsonFile) {
     return NextResponse.json({ error: 'Не указано имя файла' }, { status: 400 })
   }
@@ -51,6 +54,7 @@ export async function POST(req: NextRequest) {
   const errors: string[] = []
 
   for (const r of reviews) {
+    if (!fromPublicFeed({ ...r })) { skipped++; continue }
     const name = r.author || r.name || 'Гость'
     const text = r.text || ''
     const rating = r.rating || 5

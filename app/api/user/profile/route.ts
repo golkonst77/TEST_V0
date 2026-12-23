@@ -1,171 +1,73 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { profileResponse, requireProfileOwner } from "@/lib/profile-owner"
+import { unavailable } from "@/lib/server-config"
 
-// Помечаем route как динамический (использует request.url)
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic"
 
-function getSupabaseClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_KEY;
+const writable = ["name", "phone", "question", "files"]
+const columns = "email,name,phone,question,files,avatar_url"
+const fileKeys = ["id", "name", "url", "size", "type", "uploaded_at"]
 
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error("Supabase environment variables not configured");
+function safeLink(value: unknown) {
+  if (typeof value !== "string") return false
+  try {
+    return new URL(value, "https://local.invalid").protocol === "https:" &&
+      (value.startsWith("https://") || /^\/(?![\/\\])/.test(value))
+  } catch {
+    return false
   }
-
-  return createClient(supabaseUrl, supabaseKey);
 }
 
-// Функция для создания таблицы user_profiles если её нет
-async function ensureUserProfilesTableExists() {
+function fileView(file: Record<string, unknown>) {
+  if (!file || typeof file.name !== "string" || !safeLink(file.url)) return null
+  return Object.fromEntries(fileKeys.filter(key => typeof file[key] === "string" ||
+    (key === "size" && typeof file[key] === "number")).map(key => [key, file[key]]))
+}
+
+function result(row: Record<string, unknown>, owner: string) {
+  if (row.email !== owner) return unavailable()
+  const { email, name, phone, question, files, avatar_url } = row
+  return profileResponse({ email, name, phone, question,
+    files: Array.isArray(files) ? files.map(fileView).filter(Boolean) : [],
+    avatar_url: safeLink(avatar_url) ? avatar_url : null })
+}
+
+export async function GET(request: Request) {
   try {
-    const supabase = getSupabaseClient();
-    
-    // Проверяем существование таблицы user_profiles
-    const { data: profiles, error: profilesError } = await supabase
-      .from('user_profiles')
-      .select('count')
-      .limit(1);
-    
-    if (profilesError && profilesError.code === '42P01') {
-      // Таблица не существует, создаем её
-      console.log('Создаю таблицу user_profiles...');
-      
-      // Попробуем создать таблицу через простой SQL
-      const { error: createError } = await supabase.rpc('exec_sql', {
-        sql: `
-          CREATE TABLE IF NOT EXISTS user_profiles (
-            id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-            email VARCHAR(255) NOT NULL UNIQUE,
-            name VARCHAR(255),
-            phone VARCHAR(50),
-            question TEXT,
-            files JSONB DEFAULT '[]'::jsonb,
-            avatar_url TEXT,
-            created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-            updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-          );
-          
-          CREATE INDEX IF NOT EXISTS idx_user_profiles_email ON user_profiles(email);
-          CREATE INDEX IF NOT EXISTS idx_user_profiles_created ON user_profiles(created_at);
-        `
-      });
-      
-      if (createError) {
-        console.error('Ошибка создания таблицы user_profiles:');
-        // Если не удалось создать через rpc, попробуем альтернативный способ
-        console.log('Пытаюсь создать таблицу альтернативным способом...');
-        
-        // Создаем таблицу через прямой SQL запрос
-        const { error: altError } = await supabase
-          .from('user_profiles')
-          .insert([{
-            email: 'test@example.com',
-            name: 'Test User'
-          }]);
-        
-        if (altError && altError.code === '42P01') {
-          console.log('Таблица user_profiles не существует, создаю её...');
-          // Таблица точно не существует, создаем минимальную структуру
-        }
+    const owner = await requireProfileOwner(request, "profile.self.read")
+    if (owner instanceof Response) return owner
+    const { data, error } = await owner.client.from("user_profiles")
+      .select(columns).eq("email", owner.email).maybeSingle()
+    if (error) return unavailable()
+    return data ? result(data, owner.email) : profileResponse(null)
+  } catch {
+    return unavailable()
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const owner = await requireProfileOwner(request, "profile.self.write")
+    if (owner instanceof Response) return owner
+    const body = await request.json().catch(() => null)
+    const invalid = () => profileResponse({ error: "Invalid profile" }, 400)
+    if (!body || typeof body !== "object" || Array.isArray(body) || !Object.keys(body).length) return invalid()
+    if ("email" in body || "id" in body || "user_id" in body) return profileResponse({ error: "Forbidden" }, 403)
+    const values: Record<string, unknown> = { email: owner.email }
+    for (const [key, value] of Object.entries(body)) {
+      if (!writable.includes(key)) return invalid()
+      if (key === "files") {
+        if (!Array.isArray(value) || value.some(file => !fileView(file) ||
+          Object.keys(file).some(k => !fileKeys.includes(k)))) return invalid()
+        values.files = value.map(fileView)
       } else {
-        console.log('Таблица user_profiles создана успешно');
+        if (value !== null && typeof value !== "string") return invalid()
+        values[key] = value
       }
     }
-    
-  } catch (error) {
-    console.error('Ошибка при проверке/создании таблицы user_profiles:');
+    const { data, error } = await owner.client.from("user_profiles")
+      .upsert(values, { onConflict: "email" }).select(columns).single()
+    return error || !data ? unavailable() : result(data, owner.email)
+  } catch {
+    return unavailable()
   }
 }
-
-export async function GET(request: NextRequest) {
-  try {
-    const supabase = getSupabaseClient();
-    
-    // Убеждаемся что таблица существует
-    await ensureUserProfilesTableExists();
-    
-    const { searchParams } = new URL(request.url);
-    const email = searchParams.get('email');
-
-    if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
-    }
-
-    const { data: profile, error } = await supabase
-      .from('user_profiles')
-      .select('*')
-      .eq('email', email)
-      .single();
-
-    if (error && error.code !== 'PGRST116') {
-      console.error('Supabase error:');
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json(profile || null);
-  } catch (error) {
-    console.error('API error:');
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const supabase = getSupabaseClient();
-    
-    // Убеждаемся что таблица существует
-    await ensureUserProfilesTableExists();
-    
-    const { email, name, phone, question, files } = await request.json();
-
-    if (!email) {
-      return NextResponse.json({ error: 'Email is required' }, { status: 400 });
-    }
-
-    const profileData = {
-      email,
-      name: name || null,
-      phone: phone || null,
-      question: question || null,
-      files: files || [],
-    };
-
-    // Пытаемся создать или обновить профиль
-    const { data: profile, error } = await supabase
-      .from('user_profiles')
-      .upsert(profileData, { onConflict: 'email' })
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Supabase error:');
-      
-      // Если таблица не существует, создаем её и повторяем попытку
-      if (error.code === '42P01') {
-        console.log('Таблица user_profiles не найдена, создаю её...');
-        await ensureUserProfilesTableExists();
-        
-        // Повторяем попытку создания профиля
-        const { data: retryProfile, error: retryError } = await supabase
-          .from('user_profiles')
-          .upsert(profileData, { onConflict: 'email' })
-          .select()
-          .single();
-        
-        if (retryError) {
-          console.error('Повторная ошибка Supabase:');
-          return NextResponse.json({ error: retryError.message }, { status: 500 });
-        }
-        
-        return NextResponse.json(retryProfile);
-      }
-      
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json(profile);
-  } catch (error) {
-    console.error('API error:');
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-} 

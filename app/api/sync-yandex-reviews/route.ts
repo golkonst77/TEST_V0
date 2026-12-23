@@ -1,5 +1,5 @@
 import { adminDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -8,7 +8,7 @@ const db = adminDatabase()
 const supabase = db ? createClient(db.url, db.key) : null
 
 export async function POST(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.import")
   if (denied) return denied
   if (!supabase) return unavailable()
 
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     // 3. Фильтруем новые отзывы (избегаем дубликатов)
     const newReviews = yandexData.reviews.filter((yandexReview: any) => {
       const isDuplicate = existingReviews?.some((dbReview: any) => 
-        dbReview.name === yandexReview.author && 
+        dbReview.name === yandexReview.name &&
         dbReview.text === yandexReview.text
       )
       return !isDuplicate
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     
     // 4. Форматируем отзывы для БД
     const reviewsToInsert = newReviews.map((review: any) => ({
-      name: review.author || 'Гость',
+      name: review.name || 'Гость',
       rating: Math.min(Math.max(parseInt(review.rating) || 5, 1), 5), // Убеждаемся что рейтинг 1-5
       text: review.text || 'Отзыв без текста',
       source: 'yandex',
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     const { data: insertedReviews, error } = await supabase
       .from('reviews')
       .insert(reviewsToInsert)
-      .select()
+      .select('id')
     
     if (error) {
       console.error('❌ Ошибка при сохранении отзывов:')

@@ -1,4 +1,5 @@
-import { requireAdmin } from "@/lib/auth"
+import { adminVideoColumns, adminVideo, validReview, invalidReview } from "@/lib/review-fields"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from "@supabase/supabase-js"
 import { adminDatabase, unavailable } from "@/lib/server-config"
@@ -7,20 +8,21 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.moderate")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
   const supabase = createClient(db.url, db.key)
   try {
     const id = params.id
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
+    if (!validReview(body, "videoEdit")) return invalidReview()
     
     const { data, error } = await supabase
       .from('video_reviews')
       .update(body)
       .eq('id', id)
-      .select()
+      .select(adminVideoColumns)
 
     if (error) {
       console.error('Ошибка обновления видеоотзыва:')
@@ -37,7 +39,7 @@ export async function PATCH(
 
     return NextResponse.json({ 
       success: true, 
-      review: data[0] 
+      review: adminVideo(data[0])
     })
 
   } catch (error) {
@@ -53,7 +55,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "reviews.delete")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
@@ -65,7 +67,7 @@ export async function DELETE(
       .from('video_reviews')
       .delete()
       .eq('id', id)
-      .select()
+      .select(adminVideoColumns)
 
     if (error) {
       console.error('Ошибка удаления видеоотзыва:')

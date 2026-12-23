@@ -1,3 +1,4 @@
+import { videoColumns, publicVideo, published } from "@/lib/review-fields"
 import { adminDatabase } from "@/lib/server-config"
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from('video_reviews')
-      .select('*')
+      .select(videoColumns)
       .eq('is_published', true)
 
     if (random) {
@@ -60,11 +61,11 @@ export async function GET(request: NextRequest) {
 
       // Выбираем случайные ID
       const shuffled = allReviews.sort(() => 0.5 - Math.random())
-      const selectedIds = shuffled.slice(0, limit).map(r => r.id)
+      const selectedIds = shuffled.slice(0, limit).map((r: { id: number }) => r.id)
 
       const { data, error } = await supabase
         .from('video_reviews')
-        .select('*')
+        .select(videoColumns)
         .in('id', selectedIds)
         .eq('is_published', true)
 
@@ -80,7 +81,7 @@ export async function GET(request: NextRequest) {
       const randomizedReviews = (data || []).sort(() => 0.5 - Math.random())
 
       return NextResponse.json({ 
-        reviews: randomizedReviews,
+        reviews: randomizedReviews.filter(published).map(publicVideo),
         success: true 
       })
     } else {
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest) {
       }
 
       return NextResponse.json({ 
-        reviews: data || [],
+        reviews: (data || []).filter(published).map(publicVideo),
         success: true 
       })
     }
