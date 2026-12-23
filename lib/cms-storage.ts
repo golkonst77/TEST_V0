@@ -1,5 +1,4 @@
 import { access, copyFile, mkdir, readFile, rename, stat, writeFile } from "fs/promises"
-import { createHash } from "crypto"
 import { constants, existsSync } from "fs"
 import { dirname, join } from "path"
 
@@ -22,10 +21,6 @@ export function getCmsStorageDir() {
 
 export function getCmsStoragePath(fileName: string) {
   return join(getCmsStorageDir(), fileName)
-}
-
-export async function ensureCmsStorageDir() {
-  await mkdir(getCmsStorageDir(), { recursive: true })
 }
 
 export async function writeCmsJson<T>(fileName: string, payload: T): Promise<{ path: string; savedAt: string; backupPath: string | null }> {
@@ -65,15 +60,13 @@ export async function readCmsJson<T>(fileName: string): Promise<T> {
   return JSON.parse(content) as T
 }
 
-export async function readCmsJsonOrInit<T>(fileName: string, initialValue: T): Promise<{ data: T; source: "stored" | "initialized"; path: string }> {
+export async function readCmsJsonOrDefault<T>(fileName: string, initialValue: T): Promise<{ data: T; source: "stored" | "default"; path: string }> {
   const targetPath = getCmsStoragePath(fileName)
   if (existsSync(targetPath)) {
     const data = await readCmsJson<T>(fileName)
     return { data, source: "stored", path: targetPath }
   }
-  await ensureCmsStorageDir()
-  await writeCmsJson(fileName, initialValue)
-  return { data: initialValue, source: "initialized", path: targetPath }
+  return { data: initialValue, source: "default", path: targetPath }
 }
 
 export async function readCmsJsonStrict<T>(fileName: string): Promise<{ data: T; path: string }> {
@@ -118,32 +111,10 @@ export async function getCmsStorageDiagnostics(fileNames: string[]) {
     writable = false
   }
 
-  const files = await Promise.all(
-    fileNames.map(async (fileName) => {
-      const meta = await getCmsFileMeta(fileName)
-      let preview: string | null = null
-      let hash: string | null = null
-      if (meta.exists) {
-        try {
-          const content = await readFile(meta.path, "utf8")
-          preview = content.slice(0, 200)
-          hash = createHash("sha256").update(content).digest("hex")
-        } catch {
-          preview = null
-          hash = null
-        }
-      }
-      return [fileName, { ...meta, preview, hash }] as const
-    }),
-  )
-
+  const files = await Promise.all(fileNames.map(getCmsFileMeta))
   return {
-    nodeEnv: process.env.NODE_ENV || null,
-    cmsStorageDirEnv: process.env.CMS_STORAGE_DIR || null,
-    resolvedStorageDir: storageDir,
     storageDirExists: exists,
     storageDirWritable: writable,
-    processCwd: process.cwd(),
-    files: Object.fromEntries(files),
+    count: files.filter(file => file.exists).length,
   }
 }

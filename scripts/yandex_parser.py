@@ -104,12 +104,6 @@ def parse_yandex_reviews(company_id):
         
         print(f"Анализирую {len(review_elements)} элементов отзывов...")
         
-        # Сохраняем HTML первого отзыва для анализа
-        if review_elements:
-            with open("yandex_review_sample.html", "w", encoding="utf-8") as f:
-                f.write(str(review_elements[0]))
-            print("Сохранён HTML первого отзыва в yandex_review_sample.html")
-        
         for i, element in enumerate(review_elements):  # Обрабатываем все найденные отзывы
             try:
                 print(f"\nАнализ отзыва {i+1}:")

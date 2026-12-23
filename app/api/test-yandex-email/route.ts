@@ -1,7 +1,5 @@
-import { requireAdmin } from "@/lib/auth"
 import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
-import { sendEmail } from '@/lib/email-service'
 
 /**
  * Тестовый endpoint для проверки отправки email на Yandex
@@ -15,11 +13,13 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.test")
   if (denied) return denied
   try {
     const { to } = await request.json()
-    const testEmail = to || process.env.YANDEX_EMAIL || 'golkonst@yandex.ru'
+    const testEmail = to || process.env.YANDEX_EMAIL
+    if (!testEmail) return NextResponse.json({ success: false }, { status: 400 })
+    const { sendEmail } = await import('@/lib/email-service')
 
     console.log('🧪 [TEST] Начинаем тестовую отправку email...')
 

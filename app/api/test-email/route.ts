@@ -1,4 +1,3 @@
-import { requireAdmin } from "@/lib/auth"
 import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -29,30 +28,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.test")
   if (denied) return denied
-  try {
-    const body = await request.json()
-    
-    // Простая проверка без реальной отправки email
-    const testResult = {
-      received: body,
-      timestamp: new Date().toISOString(),
-      status: 'test_success'
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: 'Тестовый запрос обработан успешно',
-      result: testResult
-    })
-  } catch (error) {
-    console.error('Ошибка обработки тестового запроса:')
-    return NextResponse.json(
-      { error: 'Ошибка обработки запроса' },
-      { status: 500 }
-    )
-  }
+  return NextResponse.json({ success: true })
 }
 
 export const dynamic = "force-dynamic"

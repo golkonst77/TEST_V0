@@ -3,13 +3,13 @@ import { NextResponse } from "next/server"
 import { readdir, stat } from "fs/promises"
 import { join } from "path"
 import { existsSync } from "fs"
-import { ensureUploadsDir, getUploadPublicUrl, getUploadsDir } from "@/lib/uploads-storage"
+import { getUploadPublicUrl, getUploadsDir } from "@/lib/uploads-storage"
 
 export async function GET(request: Request) {
   const denied = requirePermission(request, "media.read")
   if (denied) return denied
   try {
-    const uploadsDir = await ensureUploadsDir()
+    const uploadsDir = getUploadsDir()
 
     if (!existsSync(uploadsDir)) {
       return NextResponse.json({ files: [] })

@@ -1,17 +1,16 @@
 import { adminDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-const db = adminDatabase()
-const supabase = db ? createClient(db.url, db.key) : null
-
 export async function POST(req: NextRequest) {
-  const denied = requireAdmin(req)
+  const denied = requirePermission(req, "maintenance.execute")
   if (denied) return denied
-  if (!supabase) return unavailable()
+  const db = adminDatabase()
+  if (!db) return unavailable()
 
   try {
+    const supabase = createClient(db.url, db.key)
     // SQL для создания таблицы reviews
     const createTableSQL = `
       CREATE TABLE IF NOT EXISTS reviews (
@@ -36,7 +35,7 @@ export async function POST(req: NextRequest) {
     
     if (error) {
       console.error('Error creating table:')
-      return NextResponse.json({ error: String(error) }, { status: 500 })
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     // Создание индексов
@@ -52,12 +51,12 @@ export async function POST(req: NextRequest) {
     
     if (indexError) {
       console.error('Error creating indexes:')
-      return NextResponse.json({ error: String(indexError) }, { status: 500 })
+      return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
     }
 
     return NextResponse.json({ success: true, message: 'Таблица reviews успешно создана' })
   } catch (error: any) {
     console.error('Error in create-reviews-table API:')
-    return NextResponse.json({ error: String(error) }, { status: 500 })
+    return NextResponse.json({ error: "Ошибка операции" }, { status: 500 })
   }
 }

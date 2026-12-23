@@ -1,4 +1,4 @@
-﻿/** Server policy. Only explicit admin grants can pass requirePermission. */
+﻿/** Server policy. Ordinary admin grants, independent of local service operations. */
 export const adminGrants = Object.freeze({
   "cms.read": "read",
   "cms.write": "write",

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     files = fs.readdirSync(publicDir)
       .filter(f => f.toLowerCase().endsWith('.html'))
   } catch (e) {
-    return NextResponse.json({ error: 'Ошибка чтения папки public', details: String(e) }, { status: 500 })
+    return NextResponse.json({ error: 'Ошибка чтения папки public' }, { status: 500 })
   }
   return NextResponse.json({ files })
 }

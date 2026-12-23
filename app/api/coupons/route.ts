@@ -30,51 +30,6 @@ interface Coupon {
   usedAt?: string
 }
 
-// Функция для создания таблицы купонов если её нет
-async function ensureCouponsTableExists() {
-  const supabase = getSupabaseClient();
-  
-  try {
-    // Проверяем существование таблицы
-    const { error } = await supabase
-      .from('coupons')
-      .select('id')
-      .limit(1);
-    
-    if (error && error.code === '42P01') {
-      // Таблица не существует, создаем её
-      console.log('Создаем таблицу coupons...');
-      
-      const { error: createError } = await supabase.rpc('create_coupons_table');
-      
-      if (createError) {
-        console.error('Ошибка создания таблицы coupons:');
-        // Если RPC не работает, создаем таблицу через SQL
-        const { error: sqlError } = await supabase.rpc('exec_sql', {
-          sql: `
-            CREATE TABLE IF NOT EXISTS coupons (
-              id SERIAL PRIMARY KEY,
-              code VARCHAR(255) UNIQUE NOT NULL,
-              phone VARCHAR(20) NOT NULL,
-              discount INTEGER NOT NULL,
-              business_type VARCHAR(100),
-              created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-              used BOOLEAN DEFAULT FALSE,
-              used_at TIMESTAMP WITH TIME ZONE
-            );
-          `
-        });
-        
-        if (sqlError) {
-          console.error('Ошибка создания таблицы через SQL:');
-        }
-      }
-    }
-  } catch (error) {
-    console.error('Ошибка проверки таблицы coupons:');
-  }
-}
-
 // POST - создание нового купона
 export async function POST(request: NextRequest) {
   if (!couponDatabase()) return unavailable()
@@ -89,9 +44,6 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = getSupabaseClient();
-    
-    // Убеждаемся что таблица существует
-    await ensureCouponsTableExists();
     
     const newCoupon = {
       code,

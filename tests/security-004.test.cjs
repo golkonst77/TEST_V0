@@ -151,13 +151,11 @@ test("registry matches all named HTTP exports and all 77 existing admin guards",
       }
       assert.equal(calls.length, 1, key)
       const [call] = calls
-      assert.equal(call.expression.text, owner ? "requireProfileOwner" : service ? "requireAdmin" : "requirePermission", key)
+      assert.equal(call.expression.text, owner ? "requireProfileOwner" : "requirePermission", key)
       assert.equal(call.arguments[0].getText(source), decl.parameters[0].name.getText(source), key)
-      assert.equal(call.arguments.length, service ? 1 : 2, key)
-      if (!service) {
-        assert.ok(ts.isStringLiteral(call.arguments[1]), key)
-        assert.equal(call.arguments[1].text, permission, key)
-      }
+      assert.equal(call.arguments.length, 2, key)
+      assert.ok(ts.isStringLiteral(call.arguments[1]), key)
+      assert.equal(call.arguments[1].text, permission, key)
       if (owner) continue
       const [first, second] = decl.body.statements
       assert.ok(ts.isVariableStatement(first) && first.declarationList.declarations.length === 1, key)
@@ -453,4 +451,208 @@ test("registration and account client use bearer JSON without email or redirects
   assert.equal(profile.name, "Alice")
   assert.equal(profile.email, "alice@example.invalid")
   assert.deepEqual(calls, ["POST", "GET"])
+})
+
+const serviceRoutes = ["create-reviews-table", "create-settings-table", "debug-email",
+  "test-email", "test-save-settings", "test-supabase", "test-yandex-email"]
+
+async function serviceFixture(t) {
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "service-access-"))
+  const password = randomBytes(24).toString("hex")
+  const env = {
+    CMS_STORAGE_DIR: dir, ADMIN_PASSWORD_HASH: await hashPassword(password),
+    ADMIN_ORIGIN: "https://localhost:3000", NODE_ENV: "test", ADMIN_TRUST_PROXY: "1",
+    NEXT_PUBLIC_SUPABASE_URL: "https://db.invalid", SUPABASE_SERVICE_ROLE_KEY: "private",
+    SUPABASE_KEY: "newsletter", SENDSAY_API_KEY: "synthetic", YANDEX_EMAIL: "test@example.invalid",
+    CRON_SECRET: randomBytes(32).toString("hex"),
+  }
+  const effects = []
+  const reads = []
+  const client = {
+    rpc(name) { effects.push(name); return { error: null } },
+    from(table) {
+      const result = { data: [], count: 0, error: null }
+      return {
+        insert() { effects.push("insert " + table); return this },
+        upsert() { effects.push("upsert " + table); return this },
+        select(fields, options) {
+          reads.push([table, fields, options])
+          return Object.assign(result, {
+            order: () => result, eq: () => ({ lte: () => result }), single: () => result,
+          })
+        },
+      }
+    },
+  }
+  const load = sandbox(t, env, {
+    "next/server": { NextResponse: Response },
+    "@supabase/supabase-js": { createClient() { effects.push("client"); return client } },
+    "@/lib/email-service": { sendEmail() { effects.push("mail"); return { success: true } } },
+    "@/lib/sendsay-service": { getSendsayService() {
+      effects.push("sendsay")
+      return { verifyConnection: () => true }
+    } },
+    fs: { ...fs, default: { readdirSync: () => ["fixture.html", "fixture.json"] } },
+    "fs/promises": fs.promises, path: { ...path, default: path },
+    fetch() { effects.push("network"); throw new Error("Network disabled") },
+  })
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const auth = load("./auth")
+  const { store, cookie } = auth.adminRequest(new Request(env.ADMIN_ORIGIN))
+  const session = await store.login("admin", password, "127.0.0.1")
+  assert.equal(session.status, 200)
+  const value = cookie(session.token, session.expires).split(";")[0]
+  const route = name => load("app/api/" + name + "/route")
+  const request = (method, headers = {}) => new Request(env.ADMIN_ORIGIN + "/api/?allow=1", {
+    method, headers: { cookie: value, origin: env.ADMIN_ORIGIN, "x-admin-csrf": "1",
+      "x-forwarded-host": "localhost", "x-role": "admin", ...headers },
+    body: ["GET", "HEAD"].includes(method) ? undefined : '{"role":"admin","allow":true}',
+  })
+  return { env, effects, reads, load, route, request, auth, revoke: () => store.revoke(session.token) }
+}
+
+test("all seven service POSTs fail closed before input or clients even with a valid session", async t => {
+  const { env, route, request, effects, auth, revoke } = await serviceFixture(t)
+  const local = env.ADMIN_ORIGIN
+  const verify = auth.verifyAdmin
+  let checks = 0
+  let role = "admin"
+  auth.verifyAdmin = req => {
+    checks++
+    const identity = verify(req)
+    return identity instanceof Response ? identity : { ...identity, role }
+  }
+  async function denied(status, headers, method = "POST") {
+    for (const name of serviceRoutes) {
+      const req = request(method, headers)
+      checks = 0
+      const res = await route(name).POST(req)
+      assert.equal(checks, 1, name)
+      assert.equal(res.status, status, name)
+      assert.equal(res.headers.get("cache-control"), "no-store")
+      assert.equal(req.bodyUsed, false)
+      assert.deepEqual(effects, [])
+    }
+  }
+  for (const flag of [undefined, "", "0", "true", "1 "]) {
+    env.ADMIN_ALLOW_SERVICE_OPERATIONS = flag
+    await denied(403)
+  }
+  env.ADMIN_ALLOW_SERVICE_OPERATIONS = "1"
+  for (const mode of ["production", "staging", undefined]) {
+    env.NODE_ENV = mode
+    await denied(403)
+  }
+  env.NODE_ENV = "development"
+  env.ADMIN_ORIGIN = "https://localhost.example.invalid"
+  await denied(403, { host: "localhost" })
+  env.ADMIN_ORIGIN = local
+  for (const method of ["GET", "HEAD", "PUT", "PATCH", "DELETE"]) await denied(403, {}, method)
+  role = "editor"
+  await denied(403)
+  role = "admin"
+  await denied(403, { "x-admin-csrf": "" })
+  await denied(403, { origin: "https://other.invalid" })
+  await denied(401, { cookie: "", authorization: "Bearer " + env.CRON_SECRET })
+  await denied(400, { cookie: "__Host-admin_session=a; __Host-admin_session=b" })
+  revoke()
+  await denied(401)
+  delete env.ADMIN_PASSWORD_HASH
+  await denied(503)
+})
+
+test("explicit local access reaches only the selected service action with stubbed dependencies", async t => {
+  const { env, route, request, effects, load } = await serviceFixture(t)
+  env.ADMIN_ALLOW_SERVICE_OPERATIONS = "1"
+  for (const mode of ["test", "development"]) {
+    env.NODE_ENV = mode
+    for (const name of serviceRoutes) {
+      const res = await route(name).POST(request("POST"))
+      assert.equal(res.status, 200, name)
+      assert.equal((await res.json()).success, true, name)
+    }
+    assert.deepEqual(effects.splice(0), ["client", "exec_sql", "exec_sql", "client", "exec_sql",
+      "mail", "client", "upsert settings", "client", "insert quiz_notifications", "mail"])
+    for (const key of ["scheduler.execute", "profile.self.write", "public.submit", "unknown"]) {
+      assert.equal(load("./permissions").requirePermission(request("POST"), key).status, 403)
+    }
+  }
+})
+
+test("production diagnostics use metadata only and never send or change data", async t => {
+  const { env, route, request, effects, reads, load } = await serviceFixture(t)
+  env.NODE_ENV = "production"
+  const { operations } = load("./api-access-registry")
+  for (const [key, [permission]] of Object.entries(operations)) {
+    if (permission !== "diagnostics.read") continue
+    const name = key.split("/api/")[1]
+    const res = await route(name).GET(request("GET"))
+    assert.equal(res.status, 200, name)
+    const body = await res.text()
+    assert.ok(!body.includes(JSON.stringify(env.CMS_STORAGE_DIR).slice(1, -1)))
+    assert.ok(!body.includes(env.YANDEX_EMAIL))
+  }
+  assert.deepEqual(effects, Array(6).fill("client"))
+  assert.equal(reads.length, 6)
+  for (const [, fields, options] of reads) {
+    assert.equal(fields, "id")
+    assert.deepEqual(options, { head: true, count: "exact" })
+  }
+})
+
+test("missing CMS files and uploads stay absent after GET, damaged header stays intact", async t => {
+  const { env, route, request } = await serviceFixture(t)
+  const files = () => fs.readdirSync(env.CMS_STORAGE_DIR)
+  const before = files()
+  for (const name of ["admin/media", "admin/header-config", "header-config", "calculator/config"]) {
+    assert.equal((await route(name).GET(request("GET"))).status, 200, name)
+    assert.deepEqual(files(), before)
+  }
+  const header = path.join(env.CMS_STORAGE_DIR, "header-config.json")
+  fs.writeFileSync(header, "{broken")
+  assert.equal((await route("header-config").GET()).status, 200)
+  assert.equal(fs.readFileSync(header, "utf8"), "{broken")
+  assert.equal(fs.existsSync(header + ".bak"), false)
+})
+
+test("ordinary campaign reads, Sendsay sync, coupons and cron remain independent of service access", async t => {
+  const { env, route, request, effects, reads } = await serviceFixture(t)
+  env.NODE_ENV = "production"
+  for (const name of ["newsletter/campaigns", "newsletter/sync-sendsay"]) {
+    assert.equal((await route(name).GET(request("GET"))).status, 200)
+  }
+  assert.deepEqual(effects.splice(0), ["client", "client"])
+  assert.deepEqual(reads.map(([name]) => name), ["newsletter_campaigns", "newsletter_subscribers"])
+  assert.equal((await route("newsletter/sync-sendsay").POST(request("POST"))).status, 200)
+  assert.deepEqual(effects.splice(0), ["client", "sendsay"])
+  const scheduled = route("newsletter/scheduled").POST
+  assert.equal((await scheduled(request("POST"))).status, 401)
+  assert.equal((await scheduled(new Request(env.ADMIN_ORIGIN, {
+    method: "POST", headers: { authorization: "Bearer " + env.CRON_SECRET },
+  }))).status, 200)
+  assert.deepEqual(effects.splice(0), ["client"])
+  const coupon = new Request(env.ADMIN_ORIGIN, {
+    method: "POST", body: JSON.stringify({ code: "TEST", phone: "000", discount: 5 }),
+  })
+  assert.equal((await route("coupons").POST(coupon)).status, 200)
+  assert.deepEqual(effects, ["client", "insert coupons"])
+})
+
+test("missing campaign tables cause a read error without schema repair or seed data", async t => {
+  const calls = []
+  const load = sandbox(t, { NEXT_PUBLIC_SUPABASE_URL: "https://db.invalid", SUPABASE_KEY: "synthetic" }, {
+    "./auth": { verifyAdmin: () => ({ role: "admin" }) },
+    "next/server": { NextResponse: Response },
+    "@supabase/supabase-js": { createClient: () => ({
+      rpc(name) { calls.push(name) },
+      from(name) {
+        calls.push(name)
+        const missing = () => ({ error: { code: "42P01" } })
+        return { select: () => ({ limit: missing, order: missing }) }
+      },
+    }) },
+  })
+  const { GET } = load("app/api/newsletter/campaigns/route")
+  assert.equal((await GET(new Request("https://site.invalid"))).status, 500)
+  assert.deepEqual(calls, ["newsletter_campaigns"])
 })

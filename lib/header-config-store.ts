@@ -71,12 +71,10 @@ export async function getHeaderConfig() {
       path: strict.path,
     }
   } catch (error) {
-    const writeResult = await writeCmsJson(HEADER_CONFIG_FILE, DEFAULT_HEADER_CONFIG)
-    console.warn("Header config was missing, initialized with defaults")
     return {
       config: DEFAULT_HEADER_CONFIG,
-      source: "initialized" as const,
-      path: writeResult.path,
+      source: "default" as const,
+      path: null,
     }
   }
 }

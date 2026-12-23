@@ -42,7 +42,7 @@ function sandbox(env = {}) {
     "@supabase/supabase-js": { createClient: blocked },
     "@/lib/cms-storage": {
       readCmsJsonStrict: async () => ({ data: { plans: [], services: [] }, path: "/fake" }),
-      readCmsJsonOrInit: async (_, data) => ({ data, path: "/fake", source: "initialized" }),
+      readCmsJsonOrDefault: async (_, data) => ({ data, path: "/fake", source: "default" }),
       getCmsFileMeta: async () => ({ mtime: 0 }),
     },
     nodemailer: { createTransport: () => ({ sendMail: async () => { throw new Error(env.EMAIL_PASS) } }) },
@@ -62,7 +62,7 @@ function sandbox(env = {}) {
       if (name === "./admin-password.cjs") return require("../lib/admin-password.cjs")
       if (name === "./admin-session-store" || name === "./admin-csrf") return load("lib/" + name.slice(2) + ".ts")
       if (name === "@/lib/pricing-data") return load("lib/pricing-data.ts")
-      if (name === "@/lib/permissions" || name === "@/lib/review-fields") return load(name.slice(2) + ".ts")
+      if (name === "@/lib/diagnostics" || name === "@/lib/permissions" || name === "@/lib/review-fields") return load(name.slice(2) + ".ts")
       if (name === "./access-policy") return load("lib/access-policy.ts")
       if (name === "./auth" || name === "@/lib/auth") return load("lib/auth.ts")
       if (name.endsWith("/server-config")) return load("lib/server-config.ts")

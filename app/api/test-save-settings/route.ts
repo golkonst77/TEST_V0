@@ -1,18 +1,16 @@
 import { adminDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.test")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
 
   try {
-    const body = await request.json()
-    
     const supabase = createClient(db.url, db.key)
     
     // Пытаемся сохранить тестовые данные

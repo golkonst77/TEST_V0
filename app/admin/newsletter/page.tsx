@@ -45,11 +45,11 @@ interface Stats {
 }
 
 interface SendsayStatus {
-  connected: boolean
+  // GET reports configuration only. POST verifies the connection before syncing.
+  configured: boolean
   total_subscribers: number
   active_subscribers: number
   inactive_subscribers: number
-  mode: 'sendsay' | 'simulation'
 }
 
 export default function NewsletterPage() {
@@ -206,8 +206,8 @@ export default function NewsletterPage() {
                   <Settings className="w-5 h-5" />
                   Интеграция Sendsay
                 </CardTitle>
-                <Badge variant={sendsayStatus.connected ? "default" : "secondary"}>
-                  {sendsayStatus.mode === 'simulation' ? 'Режим симуляции' : 'Sendsay API'}
+                <Badge variant={sendsayStatus.configured ? "default" : "secondary"}>
+                  Sendsay API
                 </Badge>
               </div>
             </CardHeader>
@@ -215,13 +215,13 @@ export default function NewsletterPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
-                    {sendsayStatus.connected ? (
+                    {sendsayStatus.configured ? (
                       <CheckCircle className="w-5 h-5 text-green-500" />
                     ) : (
                       <AlertCircle className="w-5 h-5 text-yellow-500" />
                     )}
                     <span className="text-sm">
-                      {sendsayStatus.connected ? 'Подключено' : 'Режим разработки'}
+                      {sendsayStatus.configured ? 'Настроено' : 'Не настроено'}
                     </span>
                   </div>
                   <div className="text-sm text-gray-600">

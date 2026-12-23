@@ -1,6 +1,6 @@
 import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from "next/server"
-import { getCmsFileMeta, readCmsJsonOrInit, readCmsJsonStrict, writeCmsJson } from "@/lib/cms-storage"
+import { getCmsFileMeta, readCmsJsonOrDefault, readCmsJsonStrict, writeCmsJson } from "@/lib/cms-storage"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -33,7 +33,7 @@ const DEFAULT_CALCULATOR_CONFIG = {
 export async function GET() {
   try {
     let data: typeof DEFAULT_CALCULATOR_CONFIG
-    let source: "stored" | "initialized"
+    let source: "stored" | "default"
     let path: string
 
     if (process.env.NODE_ENV === "production") {
@@ -42,13 +42,13 @@ export async function GET() {
       source = "stored"
       path = strict.path
     } else {
-      const withInit = await readCmsJsonOrInit<typeof DEFAULT_CALCULATOR_CONFIG>(
+      const fallback = await readCmsJsonOrDefault<typeof DEFAULT_CALCULATOR_CONFIG>(
         CALCULATOR_CONFIG_FILE,
         DEFAULT_CALCULATOR_CONFIG,
       )
-      data = withInit.data
-      source = withInit.source
-      path = withInit.path
+      data = fallback.data
+      source = fallback.source
+      path = fallback.path
     }
     const meta = await getCmsFileMeta(CALCULATOR_CONFIG_FILE)
     return NextResponse.json({

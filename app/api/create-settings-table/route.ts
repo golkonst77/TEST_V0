@@ -1,11 +1,11 @@
 import { adminDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 
 export async function POST(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "maintenance.execute")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()

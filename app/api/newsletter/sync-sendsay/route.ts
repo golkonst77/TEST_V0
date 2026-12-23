@@ -140,11 +140,6 @@ export async function GET(request: Request) {
   if (!newsletterDatabase() || !sendsayConfigured()) return unavailable()
   try {
     const supabase = getSupabaseClient();
-    const sendsayService = getSendsayService();
-    
-    // Проверяем соединение
-    const isConnected = await sendsayService.verifyConnection();
-    
     // Получаем количество подписчиков
     const { data: subscribers, error } = await supabase
       .from('newsletter_subscribers')
@@ -158,12 +153,11 @@ export async function GET(request: Request) {
     const inactiveCount = subscribers?.filter(s => !s.is_active).length || 0;
     
     return NextResponse.json({
-      connected: isConnected,
+      configured: true,
       total_subscribers: subscribers?.length || 0,
       active_subscribers: activeCount,
       inactive_subscribers: inactiveCount,
       last_sync: null, // Можно добавить в базу данных время последней синхронизации
-      mode: isConnected ? 'sendsay' : 'simulation'
     });
     
   } catch (error) {

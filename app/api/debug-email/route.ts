@@ -1,4 +1,3 @@
-import { requireAdmin } from "@/lib/auth"
 import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -16,7 +15,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.test")
   if (denied) return denied
   try {
     const { sendEmail } = await import('@/lib/email-service')
@@ -35,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     const result = await sendEmail({
       to: yandexEmail,
-      subject: '🧪 Тест email с продакшна',
+      subject: '🧪 Тест email с локального стенда',
       html: `<h1>Тестовое письмо</h1><p>Отправлено: ${new Date().toLocaleString('ru-RU')}</p>`,
       text: `Тестовое письмо. Отправлено: ${new Date().toLocaleString('ru-RU')}`
     })
