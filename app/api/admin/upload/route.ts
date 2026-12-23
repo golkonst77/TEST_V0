@@ -1,11 +1,11 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { type NextRequest, NextResponse } from "next/server"
 import { writeFile } from "fs/promises"
 import { join } from "path"
 import { ensureUploadsDir, getUploadPublicUrl } from "@/lib/uploads-storage"
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "media.upload")
   if (denied) return denied
   try {
     const formData = await request.formData()

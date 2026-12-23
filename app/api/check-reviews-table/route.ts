@@ -1,5 +1,5 @@
 import { adminDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -7,7 +7,7 @@ const db = adminDatabase()
 const supabase = db ? createClient(db.url, db.key) : null
 
 export async function GET(req: NextRequest) {
-  const denied = requireAdmin(req)
+  const denied = requirePermission(req, "diagnostics.read")
   if (denied) return denied
   if (!supabase) return unavailable()
 

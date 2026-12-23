@@ -1,11 +1,11 @@
 import { configured, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { getSettings } from '@/lib/settings-store'
 import { sendEmail } from '@/lib/email-service'
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "integrations.execute")
   if (denied) return denied
   if (!configured(process.env.RESEND_API_KEY) &&
       !(configured(process.env.YANDEX_EMAIL) && configured(process.env.YANDEX_PASSWORD))) return unavailable()

@@ -1,5 +1,5 @@
 import { databaseConfig, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
 
 // GET - получение всех купонов
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "coupons.read")
   if (denied) return denied
   if (!couponDatabase()) return unavailable()
   try {

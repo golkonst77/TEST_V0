@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { getHomepageSectionsConfig, saveHomepageSectionsConfig } from "@/lib/visibility-store"
 
@@ -30,7 +30,7 @@ async function buildSectionsResponse() {
 }
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "cms.read")
   if (denied) return denied
   try {
     const sections = await buildSectionsResponse()
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "cms.publish")
   if (denied) return denied
   try {
     const body = await request.json()

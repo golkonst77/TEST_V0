@@ -1,5 +1,5 @@
 import { newsletterDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "subscribers.read")
   if (denied) return denied
   const db = newsletterDatabase()
   if (!db) return unavailable()

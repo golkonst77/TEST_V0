@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getSendsayService } from '@/lib/sendsay-service'
@@ -27,7 +27,7 @@ const logEmailResults = async (supabase: SupabaseClient, campaignId: string, ema
 
 // Отправка кампании
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "campaigns.send")
   if (denied) return denied
   try {
     const campaignId = params.id

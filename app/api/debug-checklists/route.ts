@@ -1,9 +1,9 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.read")
   if (denied) return denied
   try {
     // Проверяем наличие переменных окружения

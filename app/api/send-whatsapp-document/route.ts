@@ -1,9 +1,9 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest } from 'next/server';
 import { configured, unavailable } from "@/lib/server-config"
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "integrations.execute")
   if (denied) return denied
   const token = process.env.WHAPI_TOKEN
   if (!configured(token)) return unavailable()

@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { adminDatabase, unavailable } from "@/lib/server-config"
@@ -7,7 +7,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "checklists.manage")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()
@@ -54,7 +54,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "checklists.delete")
   if (denied) return denied
   const db = adminDatabase()
   if (!db) return unavailable()

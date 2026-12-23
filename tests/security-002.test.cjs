@@ -130,6 +130,41 @@ test("all 77 protected handlers fail closed before processing input, except publ
   assert.equal(count, 77)
 })
 
+test("all admin grants check the session once and reject an ungranted role before input", async () => {
+  const { route, load } = sandbox({ ...credentials(), CRON_SECRET: secret() })
+  const cookie = await loginCookie(route)
+  assert.equal((await route("newsletter/scheduled").POST(request({}, cookie))).status, 401)
+
+  const auth = load("lib/auth.ts")
+  const verify = auth.verifyAdmin
+  let checks = 0
+  auth.verifyAdmin = req => {
+    checks++
+    const identity = verify(req)
+    assert.equal(identity.role, "admin")
+    return { ...identity, role: "editor" }
+  }
+  const { operations } = load("lib/api-access-registry.ts")
+  const { adminGrants } = load("lib/access-policy.ts")
+  let count = 0
+  for (const [key, [permission]] of Object.entries(operations)) {
+    if (!Object.hasOwn(adminGrants, permission)) continue
+    const [method, name] = key.split(" /api/")
+    const req = new Request(origin + "/api/" + name + "?role=admin", {
+      method, headers: { ...headers, cookie, "x-role": "admin" },
+      body: method === "GET" ? undefined : '{"role":"admin"}',
+    })
+    checks = 0
+    const res = await route(name)[method](req, { params: { id: "1" } })
+    assert.equal(checks, 1, key)
+    assert.equal(res.status, 403, key)
+    assert.equal(res.headers.get("cache-control"), "no-store", key)
+    assert.equal(req.bodyUsed, false, key)
+    count++
+  }
+  assert.equal(count, 70)
+})
+
 test("missing, blank, weak, identical, placeholder and legacy credentials disable auth", async () => {
   const env = credentials()
   for (const patch of [{ ADMIN_PASSWORD_HASH: undefined }, { CMS_STORAGE_DIR: undefined }, { ADMIN_PASSWORD_HASH: "  " },
@@ -194,11 +229,13 @@ test("privileged integrations reject absent settings and do not substitute a pub
       : await api.POST(request({}, token))
     assert.equal(response.status, 503, name)
   }
+  const readChecklists = () => route("admin/checklists").GET(
+    new Request(origin + "/api/admin/checklists", { headers: { cookie: token } }))
   env.SUPABASE_SERVICE_ROLE_KEY = env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  assert.equal((await route("admin/checklists").GET(request({}, token))).status, 503)
+  assert.equal((await readChecklists()).status, 503)
   env.SUPABASE_URL = "not-a-url"
   env.SUPABASE_SERVICE_ROLE_KEY = secret()
-  assert.equal((await route("admin/checklists").GET(request({}, token))).status, 503)
+  assert.equal((await readChecklists()).status, 503)
   assert.equal((await route("verify-recaptcha").POST(request({ token: secret() }))).status, 503)
 })
 

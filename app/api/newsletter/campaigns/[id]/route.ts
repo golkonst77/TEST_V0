@@ -1,5 +1,5 @@
 import { newsletterDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -16,7 +16,7 @@ function getSupabaseClient() {
 
 // Получение конкретной кампании
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "campaigns.read")
   if (denied) return denied
   if (!newsletterDatabase()) return unavailable()
   try {
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
 // Обновление кампании
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "campaigns.manage")
   if (denied) return denied
   if (!newsletterDatabase()) return unavailable()
   try {
@@ -75,7 +75,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
 // Удаление кампании
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "campaigns.delete")
   if (denied) return denied
   if (!newsletterDatabase()) return unavailable()
   try {

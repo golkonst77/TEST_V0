@@ -1,10 +1,10 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from "next/server"
 import { existsSync, mkdirSync, statSync, writeFileSync } from "fs"
 import { join, extname } from "path"
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "media.upload")
   if (denied) return denied
   console.log('=== VIDEO UPLOAD API CALLED ===')
   try {

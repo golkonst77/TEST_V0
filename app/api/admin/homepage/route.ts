@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { type NextRequest, NextResponse } from "next/server"
 import { getHeroConfig, saveHeroConfig } from "@/lib/homepage-store"
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic"
 export const revalidate = 0
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "cms.read")
   if (denied) return denied
   try {
     const { config, diagnostics } = await getHeroConfig()
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "cms.write")
   if (denied) return denied
   try {
     const body = await request.json()

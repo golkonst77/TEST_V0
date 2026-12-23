@@ -1,10 +1,10 @@
 import { configured, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "integrations.execute")
   if (denied) return denied
   const user = process.env.EMAIL_USER
   const pass = process.env.EMAIL_PASS

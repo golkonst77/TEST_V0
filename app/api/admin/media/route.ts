@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextResponse } from "next/server"
 import { readdir, stat } from "fs/promises"
 import { join } from "path"
@@ -6,7 +6,7 @@ import { existsSync } from "fs"
 import { ensureUploadsDir, getUploadPublicUrl, getUploadsDir } from "@/lib/uploads-storage"
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "media.read")
   if (denied) return denied
   try {
     const uploadsDir = await ensureUploadsDir()
@@ -46,7 +46,7 @@ export async function GET(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "media.delete")
   if (denied) return denied
   try {
     const { fileName } = await request.json()

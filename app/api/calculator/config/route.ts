@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from "next/server"
 import { getCmsFileMeta, readCmsJsonOrInit, readCmsJsonStrict, writeCmsJson } from "@/lib/cms-storage"
 
@@ -72,7 +72,7 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "calculator.write")
   if (denied) return denied
   try {
     const newConfig = await request.json()

@@ -1,5 +1,5 @@
 import { newsletterDatabase, unavailable } from "@/lib/server-config"
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
@@ -101,7 +101,7 @@ async function ensureTablesExist() {
 
 // Получение списка кампаний
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "campaigns.read")
   if (denied) return denied
   if (!newsletterDatabase()) return unavailable()
   try {
@@ -129,7 +129,7 @@ export async function GET(request: Request) {
 
 // Создание новой кампании
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "campaigns.manage")
   if (denied) return denied
   if (!newsletterDatabase()) return unavailable()
   try {

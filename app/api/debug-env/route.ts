@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 /**
  * @file: route.ts
  * @description: API endpoint для отладки переменных окружения
@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth"
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.read")
   if (denied) return denied
   return NextResponse.json({
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ? 'SET' : 'NOT SET',

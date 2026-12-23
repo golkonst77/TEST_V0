@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextResponse } from "next/server"
 import { getCmsStorageDiagnostics, readCmsJson } from "@/lib/cms-storage"
 import { getHomepageSectionsConfig } from "@/lib/visibility-store"
@@ -17,7 +17,7 @@ async function safeRead(fileName: string) {
 }
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.read")
   if (denied) return denied
   try {
     const [sections, hero, calcData, pricingData, diagnostics] = await Promise.all([

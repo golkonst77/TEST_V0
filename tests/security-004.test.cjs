@@ -119,6 +119,7 @@ test("registry matches all named HTTP exports and all 77 existing admin guards",
   const checker = program.getTypeChecker()
   const found = []
   const guarded = []
+  const reserved = []
   for (const file of files) {
     const source = program.getSourceFile(file)
     const mod = checker.getSymbolAtLocation(source)
@@ -128,21 +129,55 @@ test("registry matches all named HTTP exports and all 77 existing admin guards",
       if (!/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(item.name)) continue
       const key = item.name + " " + route
       found.push(key)
-      for (const decl of item.declarations ?? []) {
-        const guard = decl.getText(source).match(/\brequire(?:Permission|ProfileOwner)\(\w+, "([^"]+)"\)/)
-        if (guard) assert.equal(guard[1], operations[key][0], key)
+      assert.ok(Object.hasOwn(operations, key), key)
+      const [permission] = operations[key]
+      const admin = Object.hasOwn(adminGrants, permission)
+      const service = ["maintenance.execute", "diagnostics.test"].includes(permission)
+      const decl = item.valueDeclaration
+      const calls = []
+      function collect(node) {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) &&
+          ["requirePermission", "requireAdmin", "requireProfileOwner", "verifyAdmin", "adminRequest"].includes(node.expression.text)) {
+          calls.push(node)
+        }
+        ts.forEachChild(node, collect)
       }
-      if (item.declarations?.some(d => /\brequire(?:Admin|Permission)\(/.test(d.getText(source)))) guarded.push(key)
+      collect(decl)
+      if (permission.startsWith("session.")) continue
+      const owner = permission.startsWith("profile.self.")
+      if (!admin && !service && !owner) {
+        assert.equal(calls.length, 0, key)
+        continue
+      }
+      assert.equal(calls.length, 1, key)
+      const [call] = calls
+      assert.equal(call.expression.text, owner ? "requireProfileOwner" : service ? "requireAdmin" : "requirePermission", key)
+      assert.equal(call.arguments[0].getText(source), decl.parameters[0].name.getText(source), key)
+      assert.equal(call.arguments.length, service ? 1 : 2, key)
+      if (!service) {
+        assert.ok(ts.isStringLiteral(call.arguments[1]), key)
+        assert.equal(call.arguments[1].text, permission, key)
+      }
+      if (owner) continue
+      const [first, second] = decl.body.statements
+      assert.ok(ts.isVariableStatement(first) && first.declarationList.declarations.length === 1, key)
+      const [denial] = first.declarationList.declarations
+      assert.ok(denial.initializer === call && ts.isIdentifier(denial.name), key)
+      assert.ok(ts.isIfStatement(second) && ts.isReturnStatement(second.thenStatement), key)
+      assert.equal(second.expression.getText(source), denial.name.text, key)
+      assert.equal(second.thenStatement.expression?.getText(source), denial.name.text, key)
+      guarded.push(key)
+      if (service) reserved.push(key)
     }
   }
   assert.deepEqual(found.sort(), Object.keys(operations).sort())
   assert.equal(found.filter(k => k.includes(" /api/")).length, 110)
   assert.equal(guarded.length, 77)
+  assert.deepEqual(reserved.sort(), ["create-reviews-table", "create-settings-table", "debug-email",
+    "test-email", "test-save-settings", "test-supabase", "test-yandex-email"].map(name => "POST /api/" + name))
   for (const [key, [permission, input, output]] of Object.entries(operations)) {
     assert.ok(Object.hasOwn(catalog, permission), key)
     assert.ok(input.trim() && output.trim(), key)
-    assert.equal(guarded.includes(key), Object.hasOwn(adminGrants, permission) ||
-      ["maintenance.execute", "diagnostics.test"].includes(permission), key)
     const read = key.startsWith("GET ") || ["POST /api/get-checklist", "POST /api/admin/auth/verify"].includes(key)
     assert.equal(catalog[permission], read ? "read" : key.startsWith("DELETE ") ? "delete" : "write", key)
   }

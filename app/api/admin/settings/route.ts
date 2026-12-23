@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { type NextRequest, NextResponse } from "next/server"
 import { getSettings, updateSettings } from "@/lib/settings-store"
 
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic"
 export const revalidate = 0
 
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "settings.read")
   if (denied) return denied
   try {
     const settings = await getSettings()
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "settings.write")
   if (denied) return denied
   try {
     const body = await request.json()
@@ -83,7 +83,7 @@ export async function PUT(request: NextRequest) {
 
 // Некоторые прокси/фаерволы могут блокировать PUT. Дублируем логику на POST.
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "settings.write")
   if (denied) return denied
   try {
     const body = await request.json()

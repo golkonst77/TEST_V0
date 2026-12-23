@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { NextRequest, NextResponse } from 'next/server'
 
 /**
@@ -7,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server'
  * POST /api/debug-email - тестовая отправка email
  */
 export async function GET(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "diagnostics.read")
   if (denied) return denied
   return NextResponse.json({
     configured: Boolean(process.env.YANDEX_EMAIL?.trim() && process.env.YANDEX_PASSWORD?.trim()),

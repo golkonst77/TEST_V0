@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth"
+import { requirePermission } from "@/lib/permissions"
 import { type NextRequest, NextResponse } from "next/server"
 
 // Здесь будет подключение к вашей базе данных
@@ -52,7 +52,7 @@ async function updateCalculatorDataInDB(data: any) {
 
 // GET - получить настройки калькулятора
 export async function GET(request: Request) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "calculator.read")
   if (denied) return denied
   try {
     const calculatorData = await getCalculatorDataFromDB()
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
 
 // PUT - обновить настройки калькулятора
 export async function PUT(request: NextRequest) {
-  const denied = requireAdmin(request)
+  const denied = requirePermission(request, "calculator.write")
   if (denied) return denied
   try {
     const data = await request.json()
