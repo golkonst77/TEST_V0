@@ -126,7 +126,7 @@ export function AIDocuments() {
   ]
 
   return (
-    <section 
+    <section id="ai-documents"
       className="py-16 relative bg-cover bg-center bg-no-repeat"
       style={{
         backgroundImage: `linear-gradient(rgba(15, 23, 42, 0.4), rgba(30, 58, 138, 0.2)), url('/digital-art-ai-technology-background.jpg')`

@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   let stderrBuffers: Buffer[] = []
   pythonProcess.stdout.on('data', (data) => { stdoutBuffers.push(Buffer.isBuffer(data) ? data : Buffer.from(data)) })
   pythonProcess.stderr.on('data', (data) => { stderrBuffers.push(Buffer.isBuffer(data) ? data : Buffer.from(data)) })
-  return new Promise((resolve) => {
+  return new Promise<Response>((resolve) => {
     // Подаём HTML в stdin и закрываем поток
     try {
       pythonProcess.stdin.write(htmlContent, 'utf8')

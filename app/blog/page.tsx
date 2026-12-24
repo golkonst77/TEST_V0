@@ -1,183 +1,64 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Calendar, Clock, User, ArrowRight, Search } from "lucide-react"
-import { Input } from "@/components/ui/input"
+// Adapted from Vercel Next.js blog-starter v14.2.16. See docs/news-license.txt.
 import Link from "next/link"
+import { notFound, redirect } from "next/navigation"
+import { cache } from "react"
 import { NewsletterSubscription } from "@/components/newsletter-subscription"
-import Head from "next/head"
+import styles from "@/components/news.module.css"
+import { NewsGrid } from "@/components/news-card"
+import { base, getAllPosts, selectPosts } from "@/lib/news"
+import { topics } from "@/lib/news-fields"
 
-export default function BlogPage() {
-  const posts = [
-    {
-      id: 1,
-      title: "Как не попасть на штрафы при смене налогового режима",
-      excerpt: "Подробный гайд по переходу с одного налогового режима на другой без потери денег и нервов.",
-      content: "Смена налогового режима — это серьезное решение, которое может существенно повлиять на ваш бизнес...",
-      author: "Екатерина Голубева",
-      date: "2024-01-15",
-      readTime: "5 мин",
-      category: "Налоги",
-      tags: ["УСН", "ОСНО", "Патент"],
-      image: "/blog/taxes.jpg"
-    },
-    {
-      id: 2,
-      title: "Новые требования к отчетности в 2024 году",
-      excerpt: "Что изменилось в отчетности для ИП и ООО, какие новые формы появились и как к ним подготовиться.",
-      content: "В 2024 году вступили в силу новые требования к бухгалтерской отчетности...",
-      author: "Людмила",
-      date: "2024-01-12",
-      readTime: "7 мин",
-      category: "Отчетность",
-      tags: ["2024", "Изменения", "Формы"],
-      image: "/blog/reports.jpg"
-    },
-    {
-      id: 3,
-      title: "ИП или ООО: что выбрать в 2024 году",
-      excerpt: "Сравниваем плюсы и минусы разных форм ведения бизнеса и помогаем сделать правильный выбор.",
-      content: "Выбор между ИП и ООО — один из первых вопросов, с которым сталкивается начинающий предприниматель...",
-      author: "Константин",
-      date: "2024-01-10",
-      readTime: "6 мин",
-      category: "Регистрация",
-      tags: ["ИП", "ООО", "Выбор"],
-      image: "/blog/business.jpg"
-    },
-    {
-      id: 4,
-      title: "Как правильно вести кадровый учет",
-      excerpt: "Основы кадрового делопроизводства: от трудовых договоров до увольнения сотрудников.",
-      content: "Кадровый учет — это не только оформление документов, но и соблюдение трудового законодательства...",
-      author: "Наталья",
-      date: "2024-01-08",
-      readTime: "8 мин",
-      category: "Кадры",
-      tags: ["Трудовые договоры", "Кадры", "Документооборот"],
-      image: "/blog/hr.jpg"
-    }
-  ]
+export const dynamic = "force-dynamic"
+type Props = { searchParams: Record<string, string | string[] | undefined> }
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || ""
 
-  const categories = ["Все", "Налоги", "Отчетность", "Регистрация", "Кадры"]
+const readPosts = cache(getAllPosts)
 
-  return (
-    <>
-      <Head>
-        <title>Блог | ПростоБюро</title>
-      </Head>
-      <div id="blog-page" className="min-h-screen py-2">
-        <div className="container py-20">
-          <div className="text-center mb-16">
-            <h1 className="text-4xl font-bold tracking-tight text-gray-900 mb-4">Блог</h1>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Полезные статьи о бухгалтерии, налогах и ведении бизнеса от экспертов "Просто Бюро"
-            </p>
-          </div>
+async function listing(s: Props["searchParams"]) {
+  const page = s.page ?? "1"
+  if (typeof page !== "string" || !/^[1-9]\d*$/.test(page)) notFound()
+  const q = first(s.q).slice(0, 100)
+  const topic = topics.find(x => x === first(s.topic)) || ""
+  const posts = await readPosts()
+  const result = selectPosts(posts, q, topic, page)
+  if (Number(page) > result.pages) notFound()
+  if (s.page === "1" && !s.q && !s.topic) redirect("/blog")
+  return { ...result, q, topic, posts }
+}
 
-          {/* Поиск и фильтры */}
-          <div className="mb-12">
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between mb-8">
-              <div className="relative w-full md:w-96">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="Поиск статей..."
-                  className="pl-10"
-                />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {categories.map((category) => (
-                  <Button
-                    key={category}
-                    variant={category === "Все" ? "default" : "outline"}
-                    size="sm"
-                  >
-                    {category}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          </div>
+export async function generateMetadata({ searchParams: s }: Props) {
+  const { current } = await listing(s)
+  const filtered = !!(s.q || s.topic)
+  const url = base + (!filtered && current > 1 ? "?page=" + current : "")
+  const title = "Новости для ИП и ООО — ПростоБюро"
+  const description = "Налоги, отчётность, кадры и право. Что изменилось и что сделать предпринимателю."
+  return { title, description, robots: { index: !filtered, follow: true }, openGraph: { title, description, url },
+    alternates: { canonical: url, types: { "application/rss+xml": base + "/rss.xml" } } }
+}
 
-          {/* Список статей */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
-            {posts.map((post) => (
-              <Card key={post.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                <div className="aspect-video bg-gradient-to-r from-blue-600 to-purple-600 relative">
-                  <div className="absolute inset-0 bg-black/20" />
-                  <div className="absolute bottom-4 left-4">
-                    <Badge variant="secondary" className="bg-white/90 text-gray-900">
-                      {post.category}
-                    </Badge>
-                  </div>
-                </div>
-                <CardHeader>
-                  <div className="flex items-center text-sm text-gray-500 mb-2">
-                    <User className="h-4 w-4 mr-1" />
-                    <span className="mr-4">{post.author}</span>
-                    <Calendar className="h-4 w-4 mr-1" />
-                    <span className="mr-4">{post.date}</span>
-                    <Clock className="h-4 w-4 mr-1" />
-                    <span>{post.readTime}</span>
-                  </div>
-                  <CardTitle className="line-clamp-2">{post.title}</CardTitle>
-                  <CardDescription className="line-clamp-3">
-                    {post.excerpt}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between">
-                    <div className="flex flex-wrap gap-1">
-                      {post.tags.slice(0, 2).map((tag) => (
-                        <Badge key={tag} variant="outline" className="text-xs">
-                          {tag}
-                        </Badge>
-                      ))}
-                      {post.tags.length > 2 && (
-                        <Badge variant="outline" className="text-xs">
-                          +{post.tags.length - 2}
-                        </Badge>
-                      )}
-                    </div>
-                    <Button variant="ghost" size="sm" asChild>
-                      <Link href={`/blog/${post.id}`}>
-                        Читать
-                        <ArrowRight className="h-4 w-4 ml-1" />
-                      </Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          {/* Пагинация */}
-          <div className="flex justify-center">
-            <div className="flex items-center space-x-2">
-              <Button variant="outline" size="sm" disabled>
-                Назад
-              </Button>
-              <Button variant="default" size="sm">
-                1
-              </Button>
-              <Button variant="outline" size="sm">
-                2
-              </Button>
-              <Button variant="outline" size="sm">
-                3
-              </Button>
-              <Button variant="outline" size="sm">
-                Вперед
-              </Button>
-            </div>
-          </div>
-
-          {/* Подписка на новости */}
-          <div className="mt-20">
-            <NewsletterSubscription />
-          </div>
-        </div>
-      </div>
-    </>
-  )
-} 
+export default async function Blog({ searchParams: s }: Props) {
+  const { posts, q, topic, current, pages, items } = await listing(s)
+  const href = (page: number) => page === 1 && !q && !topic ? "/blog" : "/blog?" + new URLSearchParams({
+    ...(q && { q }), ...(topic && { topic }), page: String(page),
+  })
+  return <main className={styles.wrap + " space-y-8"}>
+    <div className={styles.nav + " flex justify-between"}><Link href="/">← Главная</Link><a href="/blog/rss.xml">RSS</a></div>
+    <h1 className={styles.title}>Новости для ИП и ООО</h1>
+    <form action="/blog" method="get" className="flex flex-wrap items-center gap-3">
+      <input aria-label="Поиск по новостям" defaultValue={q} name="q" maxLength={100}
+        placeholder="Поиск по новостям" className="min-w-0 flex-auto basis-64 rounded-lg border p-3" />
+      <select aria-label="Рубрика" name="topic" defaultValue={topic} className="rounded-lg border bg-white p-3">
+        <option value="">Все рубрики</option>{topics.map(t => <option key={t}>{t}</option>)}
+      </select>
+      <button className="rounded-lg bg-blue-800 px-6 py-3 text-white">Найти</button>
+      {(q || topic) && <a href="/blog" className="underline">Сбросить</a>}
+    </form>
+    {items.length ? <NewsGrid posts={items} /> : <p>{posts.length ? "Материалов по этому запросу нет. Попробуйте другую рубрику." : "Готовим первые публикации."}</p>}
+    {pages > 1 && <nav aria-label="Страницы новостей" className={styles.nav + " flex flex-wrap justify-center gap-5"}>
+      {current > 1 && <Link href={href(current - 1)}>← Назад</Link>}
+      <span>{current} из {pages}</span>
+      {current < pages && <Link href={href(current + 1)}>Дальше →</Link>}
+    </nav>}
+    <NewsletterSubscription />
+  </main>
+}

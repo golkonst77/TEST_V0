@@ -98,12 +98,12 @@ export function Hero() {
   }, [])
 
   if (!isConfigLoaded) {
-    return <section className="relative min-h-[600px] md:min-h-screen bg-gray-100" />
+    return <section id="hero" className="relative min-h-[600px] md:min-h-screen bg-gray-100" />
   }
 
   if (loadError || !config) {
     return (
-      <section className="relative min-h-[600px] md:min-h-screen bg-gray-100 flex items-center justify-center px-4 md:px-8">
+      <section id="hero" className="relative min-h-[600px] md:min-h-screen bg-gray-100 flex items-center justify-center px-4 md:px-8">
         <div className="text-center text-gray-800 font-medium">
           Ошибка загрузки данных. Обратитесь к администратору
         </div>
@@ -117,7 +117,7 @@ export function Hero() {
 
   if (!bgImageUrl || !config.title || !config.description || !config.button || !Array.isArray(config.features)) {
     return (
-      <section className="relative min-h-[600px] md:min-h-screen bg-gray-100 flex items-center justify-center px-4 md:px-8">
+      <section id="hero" className="relative min-h-[600px] md:min-h-screen bg-gray-100 flex items-center justify-center px-4 md:px-8">
         <div className="text-center text-gray-800 font-medium">
           Ошибка загрузки данных. Обратитесь к администратору
         </div>
@@ -143,7 +143,7 @@ export function Hero() {
   const contentOffset = Math.max(0, layout.marginLeft || layout.paddingX || 0)
 
   return (
-    <section 
+    <section id="hero"
       className="relative min-h-[600px] md:min-h-screen flex items-center px-4 md:px-8 overflow-hidden"
       style={{
         backgroundImage: `url(${bgImageUrl})`,

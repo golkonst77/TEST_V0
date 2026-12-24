@@ -21,6 +21,8 @@ import {
 import Link from "next/link"
 
 const quickActions = [
+  { title: "Команда", description: "Карточки сотрудников", href: "/admin/team", icon: Users },
+  { title: "Новости", description: "Черновики и публикации", href: "/admin/news", icon: FileText },
   {
     title: "Главная страница",
     description: "Редактирование контента и расположения элементов",

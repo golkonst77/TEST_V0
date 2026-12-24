@@ -121,6 +121,7 @@ function planButtonClassName(popular: boolean) {
 
 export function PricingSection() {
   const { handleCruiseClick } = useCruiseClick()
+  const [loading, setLoading] = useState(true)
   const [ipPlans, setIpPlans] = useState<PricingPlan[]>([])
   const [oooPlans, setOooPlans] = useState<PricingPlan[]>([])
 
@@ -162,6 +163,8 @@ export function PricingSection() {
         }
       } catch (error) {
         console.error("Failed to fetch pricing plans:", error)
+      } finally {
+        setLoading(false)
       }
     }
 
@@ -169,7 +172,12 @@ export function PricingSection() {
   }, [])
 
   if (ipPlans.length === 0 && oooPlans.length === 0) {
-    return null
+    return (
+      <section id="pricing" className="py-12 text-center" aria-busy={loading}>
+        <h2 className="text-2xl font-bold">Тарифы</h2>
+        <p>{loading ? "Загрузка тарифов…" : "Тарифы временно недоступны"}</p>
+      </section>
+    )
   }
 
   const renderPlanCards = (plans: PricingPlan[]) => (

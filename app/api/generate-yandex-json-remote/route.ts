@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     const scriptPath = path.join(process.cwd(), 'scripts', 'yandex_parser.py')
     const jsonOutputPath = path.join(process.cwd(), 'public', String(outputJsonFile))
 
-    return await new Promise((resolve) => {
+    return await new Promise<Response>((resolve) => {
       const args = ['-X', 'utf8', scriptPath, String(companyId), '--output', jsonOutputPath]
       const py = spawn('python', args)
 

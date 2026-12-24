@@ -1,4 +1,16 @@
-export default function Loading() {
+"use client"
+
+import { Suspense, type ReactNode } from "react"
+import { usePathname } from "next/navigation"
+
+export default function Template({ children }: { children: ReactNode }) {
+  const path = usePathname()
+  // A root loading.tsx would flush 200 before the blog can call notFound().
+  if (path === "/blog" || path.startsWith("/blog/")) return children
+  return <Suspense fallback={<Loading />}>{children}</Suspense>
+}
+
+function Loading() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="text-center">
@@ -12,4 +24,4 @@ export default function Loading() {
       </div>
     </div>
   )
-} 
+}

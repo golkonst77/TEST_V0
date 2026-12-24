@@ -41,7 +41,6 @@ export async function PUT(request: NextRequest) {
     const body = await request.json()
     const saved = await saveHeaderConfig({
       ctaText: body?.ctaText,
-      menuItems: body?.menuItems,
     })
     return NextResponse.json({
       success: true,

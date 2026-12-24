@@ -61,6 +61,7 @@ function sandbox(env = {}) {
       if (["node:sqlite", "node:fs", "node:path", "node:net"].includes(name)) return require(name)
       if (name === "./admin-password.cjs") return require("../lib/admin-password.cjs")
       if (name === "./admin-session-store" || name === "./admin-csrf") return load("lib/" + name.slice(2) + ".ts")
+      if (name === "@/lib/homepage-sections") return load("lib/homepage-sections.ts")
       if (name === "@/lib/pricing-data") return load("lib/pricing-data.ts")
       if (name === "@/lib/diagnostics" || name === "@/lib/permissions" || name === "@/lib/review-fields") return load(name.slice(2) + ".ts")
       if (name === "./access-policy") return load("lib/access-policy.ts")
@@ -94,7 +95,7 @@ async function loginCookie(route, extra = {}) {
   return value.split(";")[0]
 }
 
-test("all 77 protected handlers fail closed before processing input, except public pricing GET", async () => {
+test("all 81 protected handlers fail closed before processing input, except public pricing GET", async () => {
   const dir = path.join(root, "app/api")
   const disabled = sandbox()
   const enabled = sandbox(credentials())
@@ -127,7 +128,7 @@ test("all 77 protected handlers fail closed before processing input, except publ
       count++
     }
   }
-  assert.equal(count, 77)
+  assert.equal(count, 81)
 })
 
 test("all admin grants check the session once and reject an ungranted role before input", async () => {
@@ -162,7 +163,7 @@ test("all admin grants check the session once and reject an ungranted role befor
     assert.equal(req.bodyUsed, false, key)
     count++
   }
-  assert.equal(count, 70)
+  assert.equal(count, 74)
 })
 
 test("missing, blank, weak, identical, placeholder and legacy credentials disable auth", async () => {

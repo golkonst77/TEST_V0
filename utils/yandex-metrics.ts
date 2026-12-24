@@ -31,8 +31,8 @@ export const sendYandexMetric = (eventName: string, parameters?: Record<string, 
     console.error('📊 Детали ошибки:', {
       eventName,
       parameters,
-      error: error.message,
-      stack: error.stack
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
     })
   }
 }

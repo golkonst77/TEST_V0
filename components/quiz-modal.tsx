@@ -456,7 +456,7 @@ export function QuizModal({ open, onOpenChange }: { open?: boolean; onOpenChange
     if (currentStep < questions.length) {
       const step2 = answers.find((a) => a.questionId === 2)
       if (step2 && Array.isArray(step2.answer)) {
-        const allowed = new Set(STEP2_OPTIONS.map((o) => o.value))
+        const allowed: ReadonlySet<string> = new Set(STEP2_OPTIONS.map((o) => o.value))
         const filtered = step2.answer.filter((v) => allowed.has(v))
         if (filtered.length !== step2.answer.length) {
           handleAnswer(2, filtered)

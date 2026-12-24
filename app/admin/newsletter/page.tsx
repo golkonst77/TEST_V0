@@ -82,6 +82,12 @@ export default function NewsletterPage() {
       
       if (campaignsResponse.ok) {
         setStats(prev => ({
+          total_subscribers: 0,
+          active_subscribers: 0,
+          subscribers_this_month: 0,
+          sent_campaigns: 0,
+          draft_campaigns: 0,
+          scheduled_campaigns: 0,
           ...prev,
           total_campaigns: campaignsData.campaigns?.length || 0
         }))

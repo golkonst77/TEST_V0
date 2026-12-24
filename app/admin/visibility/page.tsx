@@ -9,47 +9,11 @@ import { Switch } from "@/components/ui/switch"
 import { Eye, EyeOff, Monitor, Smartphone, Save, RefreshCw } from "lucide-react"
 import { useState, useEffect } from "react"
 import { useToast } from "@/hooks/use-toast"
-
-interface SectionConfig {
-  desktop: 'published' | 'draft'
-  mobile: 'published' | 'draft'
-}
-
-interface SectionsConfig {
-  [key: string]: SectionConfig
-}
-
-interface SectionInfo {
-  key: string
-  title: string
-  description: string
-  icon: string
-}
-
-const SECTIONS_INFO: SectionInfo[] = [
-  { key: 'hero', title: 'Главный баннер', description: 'Основной блок с заголовком и призывом к действию', icon: '🏠' },
-  { key: 'trust', title: 'Доверие', description: 'Блок «Работаем прозрачно» после главного баннера', icon: '🤝' },
-  { key: 'about', title: 'О компании', description: 'Информация о компании и её преимуществах', icon: 'ℹ️' },
-  { key: 'services', title: 'Услуги', description: 'Список предоставляемых услуг', icon: '🛠️' },
-  { key: 'calculator', title: 'Калькулятор', description: 'Интерактивный калькулятор стоимости услуг', icon: '🧮' },
-  { key: 'pricing', title: 'Тарифы', description: 'Тарифные планы и цены', icon: '💰' },
-  { key: 'cta-final', title: 'CTA после тарифов', description: 'Призыв к консультации и телефон после блока тарифов', icon: '📣' },
-  { key: 'cases', title: 'Кейсы', description: 'Примеры решения задач бизнеса', icon: '📋' },
-  { key: 'case-detailed', title: 'Подробный кейс', description: 'Детальный разбор кейса клиента: было, сделали, результат', icon: '🧾' },
-  { key: 'comparison', title: 'Штатный бухгалтер vs аутсорс', description: 'Сравнение формата работы: штатный бухгалтер и аутсорс', icon: '⚖️' },
-  { key: 'reviews', title: 'Отзывы', description: 'Отзывы клиентов о компании', icon: '⭐' },
-  { key: 'guarantees', title: 'Гарантии', description: 'Гарантии качества и безопасности', icon: '🛡️' },
-  { key: 'faq', title: 'FAQ', description: 'Часто задаваемые вопросы', icon: '❓' },
-  { key: 'news', title: 'Новости', description: 'Последние новости и обновления', icon: '📰' },
-  { key: 'contacts', title: 'Контакты', description: 'Контактная информация и форма связи', icon: '📞' },
-  { key: 'technologies', title: 'Технологии', description: 'Используемые технологии и инструменты', icon: '⚙️' },
-  { key: 'ai-documents', title: 'AI Документы', description: 'Искусственный интеллект для работы с документами', icon: '🤖' },
-  { key: 'ausn-blob', title: 'Плашка АУСН', description: 'Плавающая кнопка “АУСН”', icon: '🟣' },
-  { key: 'risk-blob', title: 'Плашка Риски', description: 'Плавающая кнопка “Риски дробления”', icon: '🟪' },
-]
+import { sections } from "@/lib/homepage-sections"
+import type { HomepageSectionsConfig, SectionVisibilityConfig } from "@/lib/visibility-store"
 
 export default function AdminVisibilityPage() {
-  const [sectionsConfig, setSectionsConfig] = useState<SectionsConfig>({})
+  const [sectionsConfig, setSectionsConfig] = useState<HomepageSectionsConfig>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [lastSaved, setLastSaved] = useState<string | null>(null)
@@ -147,12 +111,8 @@ export default function AdminVisibilityPage() {
     }
   }
 
-  const getSectionConfig = (sectionKey: string): SectionConfig => {
+  const getSectionConfig = (sectionKey: string): SectionVisibilityConfig => {
     return sectionsConfig[sectionKey] || { desktop: 'published', mobile: 'published' }
-  }
-
-  const getSectionInfo = (sectionKey: string): SectionInfo | undefined => {
-    return SECTIONS_INFO.find(section => section.key === sectionKey)
   }
 
   if (loading) {
@@ -199,12 +159,12 @@ export default function AdminVisibilityPage() {
               Настройки видимости секций
             </CardTitle>
             <CardDescription>
-              Включите или отключите отображение секций для разных типов устройств
+              Меню формируется автоматически. Сначала идут услуги, тарифы, калькулятор, отзывы, новости и контакты. Если места мало, остальные ссылки доступны через «Ещё».
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {SECTIONS_INFO.map((sectionInfo) => {
+              {sections.map((sectionInfo) => {
                 const config = getSectionConfig(sectionInfo.key)
                 const isDesktopVisible = config.desktop === 'published'
                 const isMobileVisible = config.mobile === 'published'
@@ -327,11 +287,11 @@ export default function AdminVisibilityPage() {
           <CardContent className="pt-4">
             <h3 className="font-semibold text-blue-900 mb-2">Как это работает:</h3>
             <ul className="text-sm text-blue-800 space-y-1">
-              <li>• <strong>🖥️ Десктоп</strong> (синий переключатель) - настройки для компьютеров и планшетов (ширина экрана ≥ 1024px)</li>
-              <li>• <strong>📱 Мобильные</strong> (зеленый переключатель) - настройки для смартфонов (ширина экрана &lt; 1024px)</li>
+              <li>• <strong>🖥️ Десктоп</strong> (синий переключатель) - настройки для компьютеров и планшетов (ширина экрана ≥ 768px)</li>
+              <li>• <strong>📱 Мобильные</strong> (зеленый переключатель) - настройки для смартфонов (ширина экрана &lt; 768px)</li>
               <li>• <strong>Вкл</strong> - секция отображается на соответствующем типе устройств</li>
               <li>• <strong>Выкл</strong> - секция скрыта на соответствующем типе устройств</li>
-              <li>• Изменения применяются мгновенно после сохранения</li>
+              <li>• После сохранения обновите страницу сайта, чтобы увидеть изменения.</li>
             </ul>
           </CardContent>
         </Card>

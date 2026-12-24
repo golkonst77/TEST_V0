@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     pythonProcess.stderr.resume()
     
     // Ждем завершения
-    return new Promise((resolve) => {
+    return new Promise<Response>((resolve) => {
       pythonProcess.on('close', (code) => {
         const stdoutBuffer = Buffer.concat(stdoutBuffers)
         // Принудительно декодируем как UTF-8

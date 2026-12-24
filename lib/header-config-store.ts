@@ -1,4 +1,4 @@
-import { readCmsJsonStrict, writeCmsJson } from "@/lib/cms-storage"
+import { readCmsJson, readCmsJsonStrict, writeCmsJson } from "@/lib/cms-storage"
 
 export interface HeaderMenuItem {
   id: string
@@ -18,24 +18,7 @@ const HEADER_CONFIG_FILE = "header-config.json"
 
 const DEFAULT_HEADER_CONFIG: HeaderConfigData = {
   ctaText: "Получить консультацию",
-  menuItems: [
-    { id: "pricing", title: "Тарифы", href: "/#pricing", show: true, type: "link" },
-    { id: "faq", title: "FAQ", href: "/#faq", show: true, type: "link" },
-    { id: "calculator", title: "Калькулятор", href: "/#calculator", show: true, type: "link" },
-    { id: "reviews", title: "Отзывы", href: "/#reviews", show: true, type: "link" },
-    {
-      id: "ausn-risk",
-      title: "АУСН / Риски",
-      href: "#",
-      show: true,
-      type: "dropdown",
-      children: [
-        { id: "ausn", title: "АУСН", href: "/ausn", show: true, type: "link" },
-        { id: "risk", title: "Риски", href: "/risk", show: true, type: "link" },
-      ],
-    },
-    { id: "contacts", title: "Контакты", href: "/#contacts", show: true, type: "link" },
-  ],
+  menuItems: [],
 }
 
 function normalizeMenuItem(raw: any): HeaderMenuItem | null {
@@ -79,7 +62,14 @@ export async function getHeaderConfig() {
   }
 }
 
-export async function saveHeaderConfig(config: HeaderConfigData) {
-  const normalized = normalizeHeaderConfig(config)
-  return writeCmsJson(HEADER_CONFIG_FILE, normalized)
+export async function saveHeaderConfig(config: Pick<HeaderConfigData, "ctaText">) {
+  // Сохраняем исходные поля, включая старые вложенные пункты меню.
+  let data: Record<string, unknown> = {}
+  try {
+    data = await readCmsJson<Record<string, unknown>>(HEADER_CONFIG_FILE)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid header config")
+  return writeCmsJson(HEADER_CONFIG_FILE, { ...data, ctaText: normalizeHeaderConfig(config).ctaText })
 }

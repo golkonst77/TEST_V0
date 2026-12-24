@@ -65,3 +65,10 @@ cache/
 .env.local
 .env.production
 .env.development
+
+# Local editorial drafts and backups
+/data/storage/news.json*
+
+/.news002-ge303mc0/
+/.structure-001/
+/data/storage/team.json*

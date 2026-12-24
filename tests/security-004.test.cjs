@@ -107,7 +107,7 @@ test("real SQLite session, CSRF, isolated actions, denial before input and revoc
   assert.equal(requirePermission(request("GET"), "cms.read").status, 401)
 })
 
-test("registry matches all named HTTP exports and all 77 existing admin guards", t => {
+test("registry matches all named HTTP exports and all 81 existing admin guards", t => {
   const load = sandbox(t)
   const { operations } = load("./api-access-registry")
   const { adminGrants, separateAccess } = load("./access-policy")
@@ -169,8 +169,8 @@ test("registry matches all named HTTP exports and all 77 existing admin guards",
     }
   }
   assert.deepEqual(found.sort(), Object.keys(operations).sort())
-  assert.equal(found.filter(k => k.includes(" /api/")).length, 110)
-  assert.equal(guarded.length, 77)
+  assert.equal(found.filter(k => k.includes(" /api/")).length, 116)
+  assert.equal(guarded.length, 81)
   assert.deepEqual(reserved.sort(), ["create-reviews-table", "create-settings-table", "debug-email",
     "test-email", "test-save-settings", "test-supabase", "test-yandex-email"].map(name => "POST /api/" + name))
   for (const [key, [permission, input, output]] of Object.entries(operations)) {

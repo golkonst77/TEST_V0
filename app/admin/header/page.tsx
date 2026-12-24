@@ -9,18 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Save, Eye, RotateCcw, Plus, Trash2, Upload, Image } from "lucide-react"
+import { Save, Eye, RotateCcw, Upload, Image } from "lucide-react"
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
-
-interface MenuItem {
-  id: string
-  title: string
-  href: string
-  show: boolean
-  type: "link" | "dropdown"
-  children?: MenuItem[]
-}
 
 interface HeaderConfig {
   logo: {
@@ -42,7 +33,6 @@ interface HeaderConfig {
     text: string
     show: boolean
   }
-  menuItems: MenuItem[]
   layout: {
     sticky: boolean
     background: "white" | "transparent" | "colored"
@@ -70,24 +60,6 @@ const defaultConfig: HeaderConfig = {
     text: "Получить консультацию",
     show: true,
   },
-  menuItems: [
-    { id: "pricing", title: "Тарифы", href: "/#pricing", show: true, type: "link" },
-    { id: "faq", title: "FAQ", href: "/#faq", show: true, type: "link" },
-    { id: "calculator", title: "Калькулятор", href: "/#calculator", show: true, type: "link" },
-    { id: "reviews", title: "Отзывы", href: "/#reviews", show: true, type: "link" },
-    {
-      id: "ausn-risk",
-      title: "АУСН / Риски",
-      href: "#",
-      show: true,
-      type: "dropdown",
-      children: [
-        { id: "ausn", title: "АУСН", href: "/ausn", show: true, type: "link" },
-        { id: "risk", title: "Риски", href: "/risk", show: true, type: "link" },
-      ],
-    },
-    { id: "contacts", title: "Контакты", href: "/#contacts", show: true, type: "link" },
-  ],
   layout: {
     sticky: true,
     background: "white",
@@ -135,7 +107,6 @@ export default function HeaderEditor() {
               text: persistedHeader?.ctaText || "Получить консультацию",
               show: true,
             },
-            menuItems: Array.isArray(persistedHeader?.menuItems) ? persistedHeader.menuItems : defaultConfig.menuItems,
             layout: {
               sticky: true,
               background: "white",
@@ -181,19 +152,18 @@ export default function HeaderEditor() {
       })
 
       if (response.ok) {
-        const menuResponse = await adminFetch("/api/admin/header-config", {
+        const headerResponse = await adminFetch("/api/admin/header-config", {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
             ctaText: config.ctaButton.text,
-            menuItems: config.menuItems,
           }),
         })
 
-        if (!menuResponse.ok) {
-          throw new Error("Header menu config save failed")
+        if (!headerResponse.ok) {
+          throw new Error("Header config save failed")
         }
 
         console.log("Header configuration saved successfully")
@@ -230,34 +200,6 @@ export default function HeaderEditor() {
       console.log("HeaderEditor: New config:", newConfig)
       return newConfig
     })
-  }
-
-  const updateMenuItem = (index: number, field: string, value: any) => {
-    setConfig((prev) => ({
-      ...prev,
-      menuItems: prev.menuItems.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
-    }))
-  }
-
-  const addMenuItem = () => {
-    const newItem: MenuItem = {
-      id: `item-${Date.now()}`,
-      title: "Новый пункт",
-      href: "/new-page",
-      show: true,
-      type: "link",
-    }
-    setConfig((prev) => ({
-      ...prev,
-      menuItems: [...prev.menuItems, newItem],
-    }))
-  }
-
-  const removeMenuItem = (index: number) => {
-    setConfig((prev) => ({
-      ...prev,
-      menuItems: prev.menuItems.filter((_, i) => i !== index),
-    }))
   }
 
   const handleLogoUpload = async (file: File) => {
@@ -297,7 +239,7 @@ export default function HeaderEditor() {
 
   if (loading) {
     return (
-      <AdminLayout title="Редактор шапки сайта" description="Настройка навигации и элементов шапки">
+      <AdminLayout title="Редактор шапки сайта" description="Логотип, контакты, кнопка и оформление. Меню формируется по видимости секций.">
         <div className="p-6 text-center">
           <div className="w-8 h-8 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin mx-auto mb-2"></div>
           <p className="text-sm text-gray-600">Загрузка редактора...</p>
@@ -309,7 +251,7 @@ export default function HeaderEditor() {
   return (
     <AdminLayout 
       title="Редактор шапки сайта" 
-      description="Настройка навигации и элементов шапки"
+      description="Логотип, контакты, кнопка и оформление. Меню формируется по видимости секций."
       actions={
         <div className="flex items-center space-x-2">
           <Button variant="outline" size="sm" onClick={handleReset}>
@@ -331,9 +273,8 @@ export default function HeaderEditor() {
     >
       <div className="p-6">
         <Tabs defaultValue="content" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="content">Контент</TabsTrigger>
-            <TabsTrigger value="menu">Меню</TabsTrigger>
             <TabsTrigger value="layout">Оформление</TabsTrigger>
           </TabsList>
 
@@ -424,66 +365,6 @@ export default function HeaderEditor() {
                     )}
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="menu" className="space-y-4">
-            <Card className="border border-gray-200">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center justify-between">
-                  Пункты меню
-                  <Button onClick={addMenuItem} size="sm" variant="outline">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Добавить
-                  </Button>
-                </CardTitle>
-                <CardDescription className="text-sm">Настройка навигационного меню</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {config.menuItems.map((item, index) => (
-                  <Card key={item.id} className="border border-gray-100">
-                    <CardContent className="p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-sm font-medium">{item.title}</Label>
-                        <div className="flex items-center space-x-2">
-                          <Switch
-                            checked={item.show}
-                            onCheckedChange={(checked) => updateMenuItem(index, "show", checked)}
-                          />
-                          <Button
-                            onClick={() => removeMenuItem(index)}
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 w-7 p-0 text-red-500"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-                      {item.show && (
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <Label className="text-xs">Название</Label>
-                            <Input
-                              value={item.title}
-                              onChange={(e) => updateMenuItem(index, "title", e.target.value)}
-                              className="h-7 text-sm mt-1"
-                            />
-                          </div>
-                          <div>
-                            <Label className="text-xs">Ссылка</Label>
-                            <Input
-                              value={item.href}
-                              onChange={(e) => updateMenuItem(index, "href", e.target.value)}
-                              className="h-7 text-sm mt-1"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
               </CardContent>
             </Card>
           </TabsContent>

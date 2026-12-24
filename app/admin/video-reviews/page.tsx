@@ -300,8 +300,6 @@ export default function VideoReviewsAdmin() {
               <div className="mt-2">
                 {localPreviewUrl || uploadedVideoUrl ? (
                   <div className="space-y-2">
-                    {console.log("LOCAL PREVIEW URL", localPreviewUrl)}
-                    {console.log("SERVER VIDEO URL", uploadedVideoUrl)}
                     <video 
                       src={localPreviewUrl || uploadedVideoUrl} 
                       controls 

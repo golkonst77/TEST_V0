@@ -167,7 +167,7 @@ export function Calculator() {
   // Показываем лоадер пока загружается конфигурация
   if (configLoading) {
     return (
-      <section className="py-20 relative z-10">
+      <section id="calculator" className="py-20 relative z-10">
         <div className="container mx-auto px-4">
           <div className="text-center">
             <div className="bg-white/80 backdrop-blur-sm rounded-full p-6 shadow-lg mx-auto w-fit">

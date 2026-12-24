@@ -54,8 +54,7 @@ const COMMITMENTS = [
   },
 ] as const
 
-export function Guarantees() {
-  const { handleCruiseClick } = useCruiseClick()
+export function About() {
 
   return (
     <section
@@ -73,7 +72,7 @@ export function Guarantees() {
           </p>
         </header>
 
-        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-5 mb-20 md:mb-28 list-none p-0 m-0">
+        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 md:gap-5 list-none p-0 m-0">
           {PROCESS_STEPS.map((step) => (
             <li
               key={step.number}
@@ -99,10 +98,20 @@ export function Guarantees() {
           ))}
         </ol>
 
+      </div>
+    </section>
+  )
+}
+
+export function Guarantees() {
+  const { handleCruiseClick } = useCruiseClick()
+  return (
+    <section id="guarantees" className="py-16 md:py-24 bg-white border-b border-stone-100">
+      <div className="container mx-auto px-4 max-w-6xl">
         <div className="mb-12 md:mb-14">
-          <h3 className="text-xl md:text-2xl font-bold text-center text-stone-900 mb-7 md:mb-9 tracking-tight">
+          <h2 className="text-xl md:text-2xl font-bold text-center text-stone-900 mb-7 md:mb-9 tracking-tight">
             Что фиксируем в работе
-          </h3>
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
             {COMMITMENTS.map((item) => (
               <div

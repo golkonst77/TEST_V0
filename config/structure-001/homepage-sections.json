@@ -1,0 +1,82 @@
+{
+  "hero": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "about": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "guarantees": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "services": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "technologies": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "ai-documents": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "pricing": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "cta-final": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "calculator": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "trust": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "team": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "cases": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "case-detailed": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "comparison": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "reviews": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "news": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "faq": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "contacts": {
+    "desktop": "published",
+    "mobile": "published"
+  },
+  "ausn-blob": {
+    "desktop": "draft",
+    "mobile": "draft"
+  },
+  "risk-blob": {
+    "desktop": "draft",
+    "mobile": "draft"
+  }
+}

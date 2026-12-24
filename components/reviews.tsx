@@ -251,7 +251,7 @@ export function Reviews() {
 
   if (loading) {
     return (
-      <section className="py-12 md:py-16 bg-gray-50">
+      <section id="reviews" className="py-12 md:py-16 bg-gray-50">
         <div className="container mx-auto px-4">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
@@ -264,7 +264,7 @@ export function Reviews() {
 
   if (error) {
     return (
-      <section className="py-12 md:py-16 bg-gray-50">
+      <section id="reviews" className="py-12 md:py-16 bg-gray-50">
         <div className="container mx-auto px-4">
           <div className="text-center">
             <p className="text-red-600">Ошибка: {error}</p>

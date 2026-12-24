@@ -24,7 +24,15 @@ const profile = "name phone question files"
 const diagnostic = ["diagnostics.read", none, "configured status count"] as const
 const schema = ["maintenance.execute", none, ok] as const
 
+const team = "members[]{name position skills photo order visible}"
 export const operations = {
+  "GET /api/admin/team": ["cms.read", none, team],
+  "PUT /api/admin/team": ["cms.publish", team, team],
+  "GET /api/team": ["public.read", none, "members[]{name position skills photo}"],
+  "GET /api/admin/news": ["cms.read", none, "revision posts[]{draft live}"],
+  "POST /api/admin/news": ["cms.publish", "revision action post{slug title summary topic body source service}", "revision posts[]{draft live}"],
+  "GET /api/news": ["public.read", none, "posts[]{slug title summary topic publishedAt}"],
+  "GET /blog/rss.xml": ["public.read", none, "published news RSS"],
   "GET /api/admin/pricing": ["public.read", none, "plans[]{id group name price period description features is_popular}"],
   "GET /api/calculator/config": ["public.read", none, calculator],
   "GET /api/header-config": ["public.read", none, header],
@@ -67,7 +75,7 @@ export const operations = {
   "GET /api/admin/content": ["cms.read", none, section],
   "POST /api/admin/content": ["cms.publish", "action sectionId", "success section{" + section + "}"],
   "GET /api/admin/header-config": ["cms.read", none, header],
-  "PUT /api/admin/header-config": ["cms.write", header, ok],
+  "PUT /api/admin/header-config": ["cms.write", "ctaText", ok],
   "GET /api/admin/homepage": ["cms.read", none, hero],
   "PUT /api/admin/homepage": ["cms.write", hero, ok],
   "GET /api/admin/policy": ["cms.read", none, "text"],
